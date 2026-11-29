@@ -11,8 +11,13 @@ export default defineConfig({
     include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
     coverage: {
       provider: "v8",
-      include: ["scripts/pseudonymize-demo-data.ts"],
-      thresholds: { 100: true },
+      // Measure all app code, plus the pseudonymize script.
+      include: ["src/**/*.{ts,tsx}", "scripts/pseudonymize-demo-data.ts"],
+      // Only the pseudonymize script must stay at 100%. The rest of src/ is
+      // reported but not enforced yet.
+      thresholds: {
+        "scripts/pseudonymize-demo-data.ts": { 100: true },
+      },
     },
   },
 });

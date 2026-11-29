@@ -16,6 +16,8 @@
     "type-check": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "graphql": "^17.1.0",
+    "msw": "^3.0.8",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0"
@@ -37,5 +39,10 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.0"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
   }
 }

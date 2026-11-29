@@ -1,0 +1,50 @@
+// MSW request handlers, shared by the browser worker (Demo Mode in the app)
+// and the Node server (Vitest).
+import { graphql } from "msw/graphql";
+import { HttpResponse } from "msw/http";
+
+import { fixturePullRequests } from "./fixture";
+
+const github = graphql.link("https://api.github.com/graphql");
+
+type PullRequestsVariables = {
+  first: number;
+  after?: string | null;
+};
+
+export const handlers = [
+  // The app's query has no operation name, so `.query("Name")` can't match it.
+  // `.operation()` matches every operation sent to this endpoint.
+  github.operation<never, PullRequestsVariables>(({ variables }) => {
+    // Cursor = index where the next page starts, as a string ("2").
+    // Clients treat cursors as opaque, so any format works.
+    const start = variables.after ? Number(variables.after) : 0;
+    const end = start + variables.first;
+    const nodes = fixturePullRequests.slice(start, end);
+
+    return HttpResponse.json({
+      data: {
+        repository: {
+          pullRequests: {
+            totalCount: fixturePullRequests.length,
+            nodes,
+            pageInfo: {
+              hasNextPage: end < fixturePullRequests.length,
+              endCursor: nodes.length > 0 ? String(start + nodes.length) : null,
+              hasPreviousPage: start > 0,
+              startCursor: nodes.length > 0 ? String(start) : null,
+            },
+          },
+        },
+        // Fake values in the same shape GitHub returns.
+        rateLimit: {
+          cost: 1,
+          remaining: 4999,
+          resetAt: "2026-01-01T00:00:00Z",
+          limit: 5000,
+          nodeCount: nodes.length,
+        },
+      },
+    });
+  }),
+];
