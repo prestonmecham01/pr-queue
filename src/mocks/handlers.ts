@@ -34,7 +34,7 @@ export const createHandlers = (loadPullRequests: () => Promise<RawPr[]>) => {
                 hasNextPage: end < prs.length,
                 endCursor: nodes.length > 0 ? String(start + nodes.length) : null,
                 hasPreviousPage: start > 0,
-                startCursor: nodes.length > 0 ? String(start) : null,
+                startCursor: nodes.length > 0 ? String(start + 1) : null,
               },
             },
           },

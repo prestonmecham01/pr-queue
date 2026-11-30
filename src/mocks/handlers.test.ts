@@ -64,4 +64,12 @@ describe("GitHub GraphQL mock handler", () => {
     expect(prs2.nodes.map((pr) => pr.number)).toEqual([103, 102]);
     expect(prs2.pageInfo.hasNextPage).toBe(true);
   });
+
+  it("returns an empty last page when after is past the end", async () => {
+    const page = await fetchPage(2, "10");
+    const prs = page.data.repository.pullRequests;
+    expect(prs.totalCount).toBe(5);
+    expect(prs.nodes).toEqual([]);
+    expect(prs.pageInfo).toMatchObject({ hasNextPage: false, endCursor: null });
+  });
 });

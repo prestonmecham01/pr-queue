@@ -1,4 +1,5 @@
-// Real (anonymized) demo data replaces this in a later task.
+// Small fixture for unit tests. Demo Mode in the browser uses the real
+// anonymized snapshot in public/demo/pull-requests.json instead.
 // Each node has the same fields that scripts/fetch-demo-data.mjs asks for.
 // All names and URLs are made up.
 import type { RawPr } from "../data/github-types";
