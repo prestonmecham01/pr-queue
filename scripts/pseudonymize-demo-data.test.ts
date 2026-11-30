@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { RawPr } from "../src/data/github-types";
 import {
   createPseudonymizer,
   main,
@@ -10,23 +11,27 @@ import {
   renumberPrs,
   PULLS_URL,
   type Paths,
-  type RawPr,
 } from "./pseudonymize-demo-data";
 
-// Fake logins only. Real ones never belong in the tests.
+// Every field set to an empty or null value. Each test overrides only what it needs.
 function makePr(overrides: Partial<RawPr> = {}): RawPr {
   return {
-    number: 500,
-    title: "Fix a bug",
-    url: "https://github.com/rails/rails/pull/500",
-    createdAt: "2026-01-01T00:00:00Z",
-    isDraft: false,
-    author: { login: "alice", url: "https://github.com/alice" },
-    reviews: { nodes: [{ state: "APPROVED", author: { login: "bob" } }] },
-    reviewRequests: { nodes: [{ requestedReviewer: { login: "carol" } }] },
+    number: 1, title: "Test", url: "", isDraft: false, author: null,
+    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z",
+    additions: 0, deletions: 0, reviewDecision: null,
+    labels: null, reviewRequests: null, reviews: null,
+    comments: { totalCount: 0, nodes: [] }, commits: { nodes: [] },
     ...overrides,
-  } as RawPr;
+  };
 }
+
+// Fake logins only. Real ones never belong in the tests.
+// alice is the author, bob reviewed, carol is a requested reviewer.
+const people = {
+  author: { login: "alice", url: "https://github.com/alice" },
+  reviews: { nodes: [{ state: "APPROVED", submittedAt: null, author: { login: "bob" } }] },
+  reviewRequests: { nodes: [{ requestedReviewer: { __typename: "User", login: "carol" } }] },
+} satisfies Partial<RawPr>;
 
 describe("createPseudonymizer", () => {
   it("gives the same login the same pseudonym and different logins different ones", () => {
@@ -70,40 +75,57 @@ describe("pseudonymizeTitle", () => {
 });
 
 describe("pseudonymizePr", () => {
+  const labels = { nodes: [{ name: "bug", color: "d73a4a" }] };
+
   it("replaces logins, blanks the author URL and points url at the PR list", () => {
     const p = createPseudonymizer();
-    const result = pseudonymizePr(makePr({ title: "Ping @alice" }), p.pseudonym);
+    const result = pseudonymizePr(makePr({ ...people, title: "Ping @alice", labels }), p.pseudonym);
 
     expect(result.author).toEqual({ login: "user-001", url: "" });
     expect(result.title).toBe("Ping @user-001");
-    expect(result.reviews.nodes[0]).toEqual({ state: "APPROVED", author: { login: "user-002" } });
-    expect(result.reviewRequests.nodes[0].requestedReviewer).toEqual({ login: "user-003" });
+    expect(result.reviews?.nodes[0]).toEqual({
+      state: "APPROVED",
+      submittedAt: null,
+      author: { login: "user-002" },
+    });
+    expect(result.reviewRequests?.nodes[0]?.requestedReviewer).toEqual({
+      __typename: "User",
+      login: "user-003",
+    });
     expect(result.url).toBe(PULLS_URL);
-    expect(result.isDraft).toBe(false);
+    expect(result.labels).toEqual(labels);
   });
 
   it("keeps null authors, null reviewers and Team reviewers as they are", () => {
     const p = createPseudonymizer();
+    const team = { __typename: "Team", name: "core", slug: "core" } as const;
     const result = pseudonymizePr(
       makePr({
-        author: null,
-        reviews: { nodes: [{ author: null }] },
+        reviews: { nodes: [{ state: "COMMENTED", submittedAt: null, author: null }] },
         reviewRequests: {
-          nodes: [{ requestedReviewer: null }, { requestedReviewer: { name: "core" } }],
+          nodes: [null, { requestedReviewer: null }, { requestedReviewer: team }],
         },
       }),
       p.pseudonym,
     );
 
     expect(result.author).toBeNull();
-    expect(result.reviews.nodes[0].author).toBeNull();
-    expect(result.reviewRequests.nodes[0].requestedReviewer).toBeNull();
-    expect(result.reviewRequests.nodes[1].requestedReviewer).toEqual({ name: "core" });
+    expect(result.reviews?.nodes[0].author).toBeNull();
+    expect(result.reviewRequests?.nodes).toEqual([
+      null,
+      { requestedReviewer: null },
+      { requestedReviewer: team },
+    ]);
     expect(p.toJSON()).toEqual({});
   });
 
+  it("keeps null labels, reviews and review requests as null", () => {
+    const result = pseudonymizePr(makePr(), createPseudonymizer().pseudonym);
+    expect(result).toMatchObject({ labels: null, reviews: null, reviewRequests: null });
+  });
+
   it("does not change the input PR", () => {
-    const pr = makePr();
+    const pr = makePr(people);
     const copy = structuredClone(pr);
     pseudonymizePr(pr, createPseudonymizer().pseudonym);
     expect(pr).toEqual(copy);
@@ -129,7 +151,7 @@ describe("renumberPrs", () => {
 describe("pseudonymizePrs", () => {
   it("returns PRs with no original login or number left in them", () => {
     const prs = [
-      makePr({ number: 59971, title: "Thanks @carol" }),
+      makePr({ ...people, number: 59971, title: "Thanks @carol" }),
       makePr({ number: 59967, author: { login: "bob", url: "https://github.com/bob" } }),
     ];
     const { prs: result, map } = pseudonymizePrs(prs);
@@ -157,7 +179,7 @@ describe("main", () => {
       output: join(dir, "out", "pull-requests.json"),
       metadataOut: join(dir, "out", "metadata.json"),
     };
-    await writeFile(paths.input, JSON.stringify([makePr()]));
+    await writeFile(paths.input, JSON.stringify([makePr(people)]));
     await writeFile(paths.metadataIn, JSON.stringify({ source: "rails/rails", fetched: 1 }));
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
@@ -194,7 +216,7 @@ describe("main", () => {
 
     const prs = (await readJson(paths.output)) as RawPr[];
     expect(prs[0].author?.login).toBe("user-042");
-    expect(prs[0].reviews.nodes[0].author?.login).toBe("user-043");
+    expect(prs[0].reviews?.nodes[0].author?.login).toBe("user-043");
   });
 
   it("stops if the map file exists but cannot be read", async () => {
@@ -219,11 +241,21 @@ describe("public/demo/pull-requests.json", async () => {
   it("only has pseudonyms as logins", () => {
     for (const pr of prs) {
       if (pr.author) expect(pr.author.login).toMatch(PSEUDONYM);
-      for (const { author } of pr.reviews.nodes) {
-        if (author?.login) expect(author.login).toMatch(PSEUDONYM);
+      for (const { author } of pr.reviews?.nodes ?? []) {
+        if (author) expect(author.login).toMatch(PSEUDONYM);
       }
-      for (const { requestedReviewer } of pr.reviewRequests.nodes) {
-        if (requestedReviewer?.login) expect(requestedReviewer.login).toMatch(PSEUDONYM);
+      for (const node of pr.reviewRequests?.nodes ?? []) {
+        const reviewer = node?.requestedReviewer;
+        if (reviewer && "login" in reviewer) expect(reviewer.login).toMatch(PSEUDONYM);
+      }
+    }
+  });
+
+  // Without __typename, the script can't tell Users from Teams and drops reviewers.
+  it("tags every requested reviewer with __typename", () => {
+    for (const pr of prs) {
+      for (const node of pr.reviewRequests?.nodes ?? []) {
+        if (node?.requestedReviewer) expect(node.requestedReviewer.__typename).toBeDefined();
       }
     }
   });

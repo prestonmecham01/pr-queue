@@ -40,11 +40,13 @@ export const query = `
           reviewRequests(first: 100) {
             nodes {
               requestedReviewer {
-                ... on User {
+                __typename
+                ... on Actor {
                   login
                 }
-                ... on Team {
+                ... on TeamReviewRequestable {
                   name
+                  slug
                 }
               }
             }

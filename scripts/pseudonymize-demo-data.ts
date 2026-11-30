@@ -6,20 +6,7 @@
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
-
-// Only the fields this script touches are typed. Everything else is copied as-is.
-type Actor = { login?: string; name?: string } | null;
-
-export type RawPr = {
-  number: number;
-  title: string;
-  url: string;
-  createdAt: string;
-  author: { login: string; url?: string } | null;
-  reviews: { nodes: { author: Actor }[] };
-  reviewRequests: { nodes: { requestedReviewer: Actor }[] };
-  [key: string]: unknown;
-};
+import type { RawPr, ReviewAuthor, RequestedReviewer } from "../src/data/github-types";
 
 export type PseudonymMap = Record<string, string>;
 
@@ -61,31 +48,49 @@ export function pseudonymizeTitle(title: string, pseudonym: (login: string) => s
   return title.replace(HANDLE, (_match, login: string) => `@${pseudonym(login)}`);
 }
 
-function pseudonymizeActor(actor: Actor, pseudonym: (login: string) => string): Actor {
+function pseudonymizeReviewAuthor(actor: ReviewAuthor, pseudonym: (login: string) => string): ReviewAuthor {
   // null (deleted user) and Teams (have `name`, not `login`) are kept as-is.
   if (!actor?.login) return actor;
   return { ...actor, login: pseudonym(actor.login) };
+}
+
+function pseudonymizeReviewer(
+  reviewer: RequestedReviewer,
+  pseudonym: (login: string) => string,
+): RequestedReviewer {
+  if (reviewer === null) return null;
+  switch (reviewer.__typename) {
+    case "User":
+    case "Bot":
+    case "Mannequin":
+      return { ...reviewer, login: pseudonym(reviewer.login) };
+    case "Team":
+    case "EnterpriseTeam":
+      return reviewer;
+  }
 }
 
 // Returns a new PR object; the input is not changed.
 export function pseudonymizePr(pr: RawPr, pseudonym: (login: string) => string): RawPr {
   return {
     ...pr,
+    labels: pr.labels === null ? null : { ...pr.labels},
     title: pseudonymizeTitle(pr.title, pseudonym),
     url: PULLS_URL,
     author: pr.author ? { ...pr.author, login: pseudonym(pr.author.login), url: "" } : null,
-    reviews: {
+    reviews: pr.reviews === null ? null : {
       ...pr.reviews,
       nodes: pr.reviews.nodes.map((node) => ({
         ...node,
-        author: pseudonymizeActor(node.author, pseudonym),
+        author: pseudonymizeReviewAuthor(node.author, pseudonym),
       })),
     },
-    reviewRequests: {
+    reviewRequests: pr.reviewRequests === null ? null : {
       ...pr.reviewRequests,
-      nodes: pr.reviewRequests.nodes.map((node) => ({
+      nodes: pr.reviewRequests.nodes.map((node) =>
+        node === null ? node : ({
         ...node,
-        requestedReviewer: pseudonymizeActor(node.requestedReviewer, pseudonym),
+        requestedReviewer: pseudonymizeReviewer(node.requestedReviewer, pseudonym),
       })),
     },
   };

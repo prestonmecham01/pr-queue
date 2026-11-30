@@ -1,6 +1,8 @@
-// Real (anonymized) demo data replaces this in a later task.
+// Small fixture for unit tests. Demo Mode in the browser uses the real
+// anonymized snapshot in public/demo/pull-requests.json instead.
 // Each node has the same fields that scripts/fetch-demo-data.mjs asks for.
 // All names and URLs are made up.
+import type { RawPr } from "../data/github-types";
 
 export const fixturePullRequests = [
   {
@@ -15,7 +17,7 @@ export const fixturePullRequests = [
     deletions: 14,
     reviewDecision: "REVIEW_REQUIRED",
     labels: { nodes: [{ name: "enhancement", color: "a2eeef" }] },
-    reviewRequests: { nodes: [{ requestedReviewer: { login: "user-b" } }] },
+    reviewRequests: { nodes: [{ requestedReviewer: {  __typename: "User", login: "user-b" } }] },
     reviews: { nodes: [] },
     comments: { totalCount: 1, nodes: [{ createdAt: "2026-11-21T10:00:00Z" }] },
     commits: {
@@ -104,7 +106,7 @@ export const fixturePullRequests = [
     deletions: 28,
     reviewDecision: "CHANGES_REQUESTED",
     labels: { nodes: [] },
-    reviewRequests: { nodes: [{ requestedReviewer: { name: "core-team" } }] },
+    reviewRequests: { nodes: [{ requestedReviewer: { __typename: "Team", name: "core-team", slug: "" } }] },
     reviews: {
       nodes: [
         {
@@ -152,4 +154,4 @@ export const fixturePullRequests = [
       ],
     },
   },
-];
+] satisfies RawPr[];
