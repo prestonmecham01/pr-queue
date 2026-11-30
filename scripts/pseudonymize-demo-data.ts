@@ -26,7 +26,9 @@ export function createPseudonymizer(existing: PseudonymMap = {}) {
 
   return {
     pseudonym(login: string): string {
-      if (!map[login]) {
+      // hasOwn, not map[login]: a login like "constructor" would find
+      // Object.prototype.constructor and skip getting a pseudonym.
+      if (!Object.hasOwn(map, login)) {
         count += 1;
         map[login] = `${PREFIX}${String(count).padStart(3, "0")}`;
       }
@@ -42,7 +44,7 @@ export function createPseudonymizer(existing: PseudonymMap = {}) {
 // (so "email@host" is skipped) and the handle follows GitHub login rules:
 // starts with a letter or digit, then letters, digits or hyphens, 39 chars max.
 // Ruby operators like `-@` and `+@` are skipped because no letter follows the @.
-const HANDLE = /(?<![A-Za-z0-9_])@([A-Za-z0-9][A-Za-z0-9-]{0,38})(?![A-Za-z0-9-])/g;
+const HANDLE = /(?<![A-Za-z0-9_])@([A-Za-z0-9][A-Za-z0-9-]{0,38})(?![A-Za-z0-9/-])/g;
 
 export function pseudonymizeTitle(title: string, pseudonym: (login: string) => string): string {
   return title.replace(HANDLE, (_match, login: string) => `@${pseudonym(login)}`);
@@ -67,6 +69,10 @@ function pseudonymizeReviewer(
     case "Team":
     case "EnterpriseTeam":
       return reviewer;
+    default:
+      // A new type from GitHub would otherwise drop the reviewer silently,
+      // or keep a real login. Stop so a person can check it.
+      throw new Error(`Unknown requestedReviewer: ${JSON.stringify(reviewer)}`);
   }
 }
 
@@ -74,7 +80,6 @@ function pseudonymizeReviewer(
 export function pseudonymizePr(pr: RawPr, pseudonym: (login: string) => string): RawPr {
   return {
     ...pr,
-    labels: pr.labels === null ? null : { ...pr.labels},
     title: pseudonymizeTitle(pr.title, pseudonym),
     url: PULLS_URL,
     author: pr.author ? { ...pr.author, login: pseudonym(pr.author.login), url: "" } : null,
