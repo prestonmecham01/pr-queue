@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { RawPr } from "../src/data/github-types";
+import type { RawPr, RequestedReviewer } from "../src/data/github-types";
 import {
   createPseudonymizer,
   main,
@@ -48,6 +48,12 @@ describe("createPseudonymizer", () => {
     expect(p.pseudonym("dave")).toBe("user-008");
   });
 
+  it("gives logins named like Object properties a pseudonym", () => {
+    const p = createPseudonymizer();
+    expect(p.pseudonym("constructor")).toBe("user-001");
+    expect(p.pseudonym("toString")).toBe("user-002");
+  });
+
   it("does not change the map it was given", () => {
     const existing = { alice: "user-001" };
     createPseudonymizer(existing).pseudonym("bob");
@@ -68,6 +74,7 @@ describe("pseudonymizeTitle", () => {
     "Preserve unsafe status in `SafeBuffer#encode`, `-@`, and `+@`",
     "Add @ to blocklist",
     "Email me at someone@example",
+    "Update @rails/ujs",
     "No handles here",
   ])("leaves %j unchanged", (title) => {
     expect(pseudonymizeTitle(title, p.pseudonym)).toBe(title);
@@ -117,6 +124,15 @@ describe("pseudonymizePr", () => {
       { requestedReviewer: team },
     ]);
     expect(p.toJSON()).toEqual({});
+  });
+
+  it("throws on a requested reviewer type it does not know", () => {
+    // Cast because the type only allows the five known __typename values.
+    const unknown = { __typename: "Robot", login: "alice" } as unknown as RequestedReviewer;
+    const pr = makePr({ reviewRequests: { nodes: [{ requestedReviewer: unknown }] } });
+    expect(() => pseudonymizePr(pr, createPseudonymizer().pseudonym)).toThrow(
+      "Unknown requestedReviewer",
+    );
   });
 
   it("keeps null labels, reviews and review requests as null", () => {
@@ -229,9 +245,8 @@ describe("main", () => {
 // The real-to-pseudonym map is not committed, so this checks the output's shape
 // instead of searching for real logins.
 describe("public/demo/pull-requests.json", async () => {
-  const prs = JSON.parse(
-    await readFile(join(process.cwd(), "public/demo/pull-requests.json"), "utf8"),
-  ) as RawPr[];
+  const text = await readFile(join(process.cwd(), "public/demo/pull-requests.json"), "utf8");
+  const prs = JSON.parse(text) as RawPr[];
   const PSEUDONYM = /^user-\d{3,}$/;
 
   it("has PRs", () => {
@@ -273,6 +288,14 @@ describe("public/demo/pull-requests.json", async () => {
       expect(pr.url).toBe(PULLS_URL);
       if (pr.author) expect(pr.author.url).toBe("");
     }
+  });
+
+  // Searches the whole file, so a link or email in any field is caught.
+  it("has no GitHub links other than the PR list, and no emails", () => {
+    for (const link of text.match(/https?:\/\/github\.com\/[^"\s]*/g) ?? []) {
+      expect(link).toBe(PULLS_URL);
+    }
+    expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/);
   });
 
   it("numbers PRs 111, 112, ... with no gaps or duplicates", () => {
