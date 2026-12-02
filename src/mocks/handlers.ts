@@ -7,6 +7,8 @@ import type { RawPr } from "@/data/github-types";
 
 const github = graphql.link("https://api.github.com/graphql");
 
+export const DEMO_VIEWER_LOGIN = "user-002";
+
 type PullRequestsVariables = {
   first: number;
   after?: string | null;
@@ -26,6 +28,7 @@ export const createHandlers = (loadPullRequests: () => Promise<RawPr[]>) => {
   
       return HttpResponse.json({
         data: {
+          viewer: { login: DEMO_VIEWER_LOGIN },
           repository: {
             pullRequests: {
               totalCount: prs.length,
@@ -33,8 +36,6 @@ export const createHandlers = (loadPullRequests: () => Promise<RawPr[]>) => {
               pageInfo: {
                 hasNextPage: end < prs.length,
                 endCursor: nodes.length > 0 ? String(start + nodes.length) : null,
-                hasPreviousPage: start > 0,
-                startCursor: nodes.length > 0 ? String(start + 1) : null,
               },
             },
           },

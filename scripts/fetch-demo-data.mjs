@@ -80,8 +80,6 @@ export const query = `
         pageInfo {
           hasNextPage
           endCursor
-          hasPreviousPage
-          startCursor
         }
       }
     }
