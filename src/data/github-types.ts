@@ -29,3 +29,17 @@ export type RawPr = {
     nodes: ({ commit: { committedDate: string; statusCheckRollup: { state: CiState } | null } } | null)[];
   };
 };
+
+export type RawPullRequestsPage = {
+  data?: {
+    viewer: { login: string };
+    repository: {
+      pullRequests: {
+        totalCount: number;
+        nodes: RawPr[];
+        pageInfo: { hasNextPage: boolean; endCursor: string | null };
+      };
+    };
+  } | null;
+  errors?: { message: string }[];
+};
