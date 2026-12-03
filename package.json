@@ -16,6 +16,8 @@
     "type-check": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "ag-grid-community": "^36.3.0",
+    "ag-grid-react": "^36.3.0",
     "graphql": "^17.1.0",
     "msw": "^3.0.8",
     "next": "16.4.6",
