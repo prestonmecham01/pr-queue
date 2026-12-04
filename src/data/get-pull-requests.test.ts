@@ -1,7 +1,7 @@
 // @vitest-environment node
 // MSW's Node server runs in Node, not jsdom (as in MSW's Vitest quick start).
 import { http, HttpResponse } from "msw/http";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import { DEMO_VIEWER_LOGIN } from "@/mocks/handlers";
 import { fixturePullRequests } from "@/mocks/fixture";
@@ -15,6 +15,8 @@ const options = { token: TOKEN, owner: "example", name: "repo" };
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   server.resetHandlers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 afterAll(() => server.close());
@@ -48,12 +50,28 @@ async function skipNextRetryWait(ms: number) {
   await vi.advanceTimersByTimeAsync(ms);
 }
 
+// AbortSignal.timeout runs on the real clock, so first wait in real time until
+// the retry wait of this length is scheduled, then skip it on the fake clock.
+async function skipRetryWaitAfterTimeout(setTimeoutSpy: MockInstance<typeof setTimeout>, ms: number) {
+  await vi.waitFor(() => expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), ms));
+  await vi.advanceTimersByTimeAsync(ms);
+}
+
+// A fetch that never answers: only the request's own signal can end it. Used
+// instead of MSW because Node's fetch has an internal timer that runs on
+// setTimeout, so moving the fake clock could end a pending request early.
+function hangingFetch(_url: unknown, init?: RequestInit) {
+  return new Promise<Response>((_, reject) => {
+    const signal = init?.signal;
+    signal?.addEventListener("abort", () => reject(signal.reason));
+  });
+}
+
 describe("getPullRequests", () => {
   it("follows endCursor across two pages and normalizes every PR", async () => {
     const result = await getPullRequests({ ...options, pageSize: 3 });
 
     expect(result.pullRequests.map((pr) => pr.number)).toEqual([105, 104, 103, 102, 101]);
-    // Normalized shape: author is a plain string, not { login, url }.
     expect(result.pullRequests[0].author).toBe("user-a");
     expect(result.totalCount).toBe(5);
     expect(result.viewerLogin).toBe(DEMO_VIEWER_LOGIN);
@@ -130,6 +148,33 @@ describe("getPullRequests", () => {
     await skipNextRetryWait(2000);
     await skipNextRetryWait(4000);
     await assertion;
+  });
+
+  it("retries after a request times out and then succeeds", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
+
+    vi.stubGlobal("fetch", vi.fn(fetch).mockImplementationOnce(hangingFetch));
+
+    const promise = getPullRequests({ ...options, requestTimeoutMs: 50 });
+    await skipRetryWaitAfterTimeout(setTimeoutSpy, 2000);
+
+    expect((await promise).pullRequests).toHaveLength(5);
+  });
+
+  it("throws after three timeouts in a row", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
+    const fetchMock = vi.fn(hangingFetch);
+    vi.stubGlobal("fetch", fetchMock);
+
+    const promise = getPullRequests({ ...options, requestTimeoutMs: 50 });
+    const assertion = expect(promise).rejects.toThrow("GitHub API request timed out after 3 attempts");
+
+    await skipRetryWaitAfterTimeout(setTimeoutSpy, 2000);
+    await skipRetryWaitAfterTimeout(setTimeoutSpy, 4000);
+    await assertion;
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("throws on a 401 without putting the token in the message", async () => {

@@ -1,39 +1,61 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { PullRequestGrid } from "@/components/PullRequestGrid";
-import { getPullRequests } from "@/data/get-pull-requests";
-import type { PullRequest } from "@/data/pull-request";
-import { startMockWorker } from "@/mocks/start-demo-mode";
+import { createSourceController, type SourceState } from "@/data/source-controller";
 
-// Temporary: loads demo data on page load. Remove once the demo button exists.
-async function loadDemoPullRequests(): Promise<PullRequest[]> {
-  // Wait for the worker first, so the request never reaches real GitHub.
-  await startMockWorker();
+import { LandingNote } from "./landing-note";
 
-  const { pullRequests } = await getPullRequests({ token: "demo-token", owner: "rails", name: "rails" });
+const BUTTON = "rounded border px-4 py-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
 
-  return pullRequests;
+function statusMessage({ loading, error, rows, loadedLabel }: SourceState): string {
+  if (loading) return "Loading pull requests";
+  if (error) return error;
+  if (loadedLabel) return `Loaded ${rows.length} pull requests from ${loadedLabel}`;
+
+  return "";
 }
 
 export default function PullRequestsLoader() {
-  const [rows, setRows] = useState<PullRequest[]>([]);
-  const [errorMessage, setErrorMessage] = useState<string>('');
-  // Read the clock once, so relative times are measured from page load.
+  const [controller] = useState(() => createSourceController());
+  const state = useSyncExternalStore(controller.subscribe, controller.getState);
+  const { rows, loading, progress, canLoadDemo } = state;
   const [now] = useState(() => new Date());
 
-  useEffect(() => {
-    loadDemoPullRequests()
-      .then(setRows)
-      .catch((error: unknown) => {
-        setErrorMessage(error instanceof Error ? error.message : "Could not load pull requests");
-      });
-  }, []);
+  function loadDemo() {
+    if (canLoadDemo) void controller.setSource({ kind: "demo" });
+  }
 
   return (
     <>
-      {errorMessage && <p role="alert">{errorMessage}</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          className={`${BUTTON} border-foreground bg-foreground text-background`}
+          aria-disabled={!canLoadDemo}
+          onClick={loadDemo}
+        >
+          Try with demo data
+        </button>
+        <button type="button" className={BUTTON} aria-disabled="true" aria-describedby="own-repo-note">
+          Use your own repo
+        </button>
+        <span id="own-repo-note" className="text-sm">Coming soon</span>
+      </div>
+      <LandingNote />
+      <div className="flex flex-wrap items-center gap-3">
+        {loading && (
+          <span aria-hidden="true" className="size-4 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" />
+        )}
+        <p role="status">{statusMessage(state)}</p>
+        {progress && progress.totalPages > 0 && (
+          <label className="flex items-center gap-2">
+            Loading page {progress.page} of {progress.totalPages}
+            <progress value={progress.page} max={progress.totalPages} />
+          </label>
+        )}
+      </div>
       <PullRequestGrid rows={rows} now={now} />
     </>
   );
