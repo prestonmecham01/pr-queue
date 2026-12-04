@@ -30,6 +30,7 @@ PR Queue: a client-side pull request triage dashboard and front-end portfolio pr
 - Flag rules (what needs attention and why) are a pure function: PR in, flags with reasons out. No UI or date side effects inside it. Pass "now" in as an argument.
 - Components don't branch on "demo mode." Demo data comes through the same data layer as real data.
 - Tailwind for styling. Keep the palette calm and limited.
+- Write an `if` with a single statement on one line, without braces (`if (!data) return null;`), when the whole line, including indentation, is 85 characters or fewer. Otherwise use braces on multiple lines.
 
 ## Accessibility
 

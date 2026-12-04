@@ -5,6 +5,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { PullRequestGrid } from "./PullRequestGrid";
 import { gridRows } from "./pull-request-rows.fixture";
 
+// Fixed, so relative times in the expected cells never change.
+const NOW = new Date("2026-12-01T09:00:00Z");
+
 const columns = [
   ["number", "#"],
   ["title", "Title"],
@@ -22,19 +25,19 @@ const columns = [
 ];
 
 const expectedRows = [
-  ["201", "Add retry to the sync job", "user-a", "false", "2026-11-01T09:00:00Z", "2026-11-02T09:00:00Z", "+ 120 - 14", "APPROVED", "enhancement", "SUCCESS", "1", "2026-11-01T10:00:00Z", "2026-11-01T08:00:00Z"],
-  ["202", "Update dependency versions", "user-b", "false", "2026-11-03T09:00:00Z", "2026-11-09T09:00:00Z", "+ 30 - 28", "CHANGES_REQUESTED", "bug, docs", "FAILURE", "12", "2026-11-09T09:00:00Z", "2026-11-03T08:00:00Z"],
-  ["203", "WIP: new settings page", "user-c", "true", "2026-11-10T09:00:00Z", "2026-11-11T09:00:00Z", "+ 640 - 80", "REVIEW_REQUIRED", "", "PENDING", "0", "", "2026-11-11T08:00:00Z"],
-  ["204", "Fix typo in README", "user-a", "false", "2026-11-12T09:00:00Z", "2026-11-13T09:00:00Z", "+ 1 - 1", "", "", "NONE", "0", "", ""],
-  ["205", "Remove unused helper", "", "false", "2026-11-14T09:00:00Z", "2026-11-15T09:00:00Z", "+ 0 - 45", "REVIEW_REQUIRED", "", "ERROR", "2", "2026-11-15T09:00:00Z", "2026-11-14T08:00:00Z"],
-  ["206", "Rename a file", "user-b", "false", "2026-11-16T09:00:00Z", "2026-11-17T09:00:00Z", "+ 0 - 0", "APPROVED", "", "EXPECTED", "0", "", "2026-11-16T08:00:00Z"],
+  ["201", "Add retry to the sync job", "user-a", "—", "1 month ago", "4 weeks ago", "+120−14120 added, 14 removed", "Approved", "enhancementenhancement", "Success", "1", "4 weeks ago", "1 month ago"],
+  ["202", "Update dependency versions", "user-b", "—", "4 weeks ago", "3 weeks ago", "+30−2830 added, 28 removed", "Changes Requested", "bugdocsbug, docs", "Failure", "12", "3 weeks ago", "4 weeks ago"],
+  ["203", "WIP: new settings page", "user-c", "Draft", "3 weeks ago", "2 weeks ago", "+640−80640 added, 80 removed", "Review Required", "—", "Pending", "0", "—", "2 weeks ago"],
+  ["204", "Fix typo in README", "user-a", "—", "2 weeks ago", "2 weeks ago", "+1−11 added, 1 removed", "—", "—", "No CI", "0", "—", "—"],
+  ["205", "Remove unused helper", "—", "—", "2 weeks ago", "2 weeks ago", "−4545 removed", "Review Required", "—", "Error", "2", "2 weeks ago", "2 weeks ago"],
+  ["206", "Rename a file", "user-b", "—", "2 weeks ago", "2 weeks ago", "—", "Approved", "—", "Expected", "0", "—", "2 weeks ago"],
 ];
 
 // Adds data-testid attributes to the grid, so tests can find cells.
 beforeAll(() => setupAgTestIds());
 
 async function renderGrid() {
-  render(<PullRequestGrid rows={gridRows} />);
+  render(<PullRequestGrid rows={gridRows} now={NOW} />);
   // The grid renders after the first paint, so wait for the first cell.
   await screen.findByTestId(agTestIdFor.cell("201", "number"));
 }

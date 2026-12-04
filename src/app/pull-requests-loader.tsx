@@ -20,6 +20,8 @@ async function loadDemoPullRequests(): Promise<PullRequest[]> {
 export default function PullRequestsLoader() {
   const [rows, setRows] = useState<PullRequest[]>([]);
   const [errorMessage, setErrorMessage] = useState<string>('');
+  // Read the clock once, so relative times are measured from page load.
+  const [now] = useState(() => new Date());
 
   useEffect(() => {
     loadDemoPullRequests()
@@ -32,7 +34,7 @@ export default function PullRequestsLoader() {
   return (
     <>
       {errorMessage && <p role="alert">{errorMessage}</p>}
-      <PullRequestGrid rows={rows} />
+      <PullRequestGrid rows={rows} now={now} />
     </>
   );
 }
