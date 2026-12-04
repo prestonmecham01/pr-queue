@@ -7,6 +7,7 @@ const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql";
 const DEFAULT_PAGE_SIZE = 25;
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 2000;
+const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
 
 type PageVariables = {
   owner: string;
@@ -19,17 +20,28 @@ function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// Fetches one page. Retries on 502 and 504, which GitHub returns when a
-// request runs too long. Error messages never include the token.
-async function fetchPage(token: string, variables: PageVariables) {
+async function fetchPage(token: string, variables: PageVariables, requestTimeoutMs: number) {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const res = await fetch(GITHUB_GRAPHQL_URL, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ query: PULL_REQUESTS_QUERY, variables }),
-    });
+    let res: Response;
+    let text: string;
 
-    const text = await res.text();  // Read as text first: a gateway error can be an HTML page, not JSON.
+    try {
+      res = await fetch(GITHUB_GRAPHQL_URL, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ query: PULL_REQUESTS_QUERY, variables }),
+        signal: AbortSignal.timeout(requestTimeoutMs),
+      });
+      text = await res.text();  // Read as text first: a gateway error can be an HTML page, not JSON.
+    } catch (error) {
+      if (!(error instanceof Error) || error.name !== "TimeoutError") throw error;
+      if (attempt === MAX_ATTEMPTS) {
+        throw new Error(`GitHub API request timed out after ${MAX_ATTEMPTS} attempts`);
+      }
+
+      await wait(RETRY_DELAY_MS * attempt);
+      continue;
+    }
 
     if (res.status === 502 || res.status === 504) {
       if (attempt === MAX_ATTEMPTS) throw new Error(`GitHub API returned ${res.status} after ${MAX_ATTEMPTS} attempts`);
@@ -58,10 +70,11 @@ async function fetchPage(token: string, variables: PageVariables) {
 }
 
 export async function getPullRequests(
-  options: { token: string; owner: string; name: string; pageSize?: number },
+  options: { token: string; owner: string; name: string; pageSize?: number; requestTimeoutMs?: number },
   onProgress?: (progress: { page: number; totalPages: number }) => void,
 ): Promise<{ pullRequests: PullRequest[]; totalCount: number; viewerLogin: string }> {
   const { token, owner, name, pageSize = DEFAULT_PAGE_SIZE } = options;
+  const { requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS } = options;
 
   // Keyed by PR number, so a PR that appears on two pages is kept once.
   // Map.set keeps the last copy (the newer one, since results are sorted by
@@ -75,7 +88,8 @@ export async function getPullRequests(
   let viewerLogin = "";
 
   while (hasNextPage) {
-    const data = await fetchPage(token, { owner, name, first: pageSize, after: cursor });
+    const variables = { owner, name, first: pageSize, after: cursor };
+    const data = await fetchPage(token, variables, requestTimeoutMs);
     const { pullRequests } = data.repository;
     page++;
 
