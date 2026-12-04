@@ -16,6 +16,7 @@ beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => {
   server.resetHandlers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 afterAll(() => server.close());
@@ -54,6 +55,16 @@ async function skipNextRetryWait(ms: number) {
 async function skipRetryWaitAfterTimeout(setTimeoutSpy: MockInstance<typeof setTimeout>, ms: number) {
   await vi.waitFor(() => expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), ms));
   await vi.advanceTimersByTimeAsync(ms);
+}
+
+// A fetch that never answers: only the request's own signal can end it. Used
+// instead of MSW because Node's fetch has an internal timer that runs on
+// setTimeout, so moving the fake clock could end a pending request early.
+function hangingFetch(_url: unknown, init?: RequestInit) {
+  return new Promise<Response>((_, reject) => {
+    const signal = init?.signal;
+    signal?.addEventListener("abort", () => reject(signal.reason));
+  });
 }
 
 describe("getPullRequests", () => {
@@ -142,10 +153,8 @@ describe("getPullRequests", () => {
   it("retries after a request times out and then succeeds", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
-    server.use(
-      // Never answers, so the request's own timeout has to end it.
-      http.post(GITHUB_GRAPHQL_URL, () => new Promise<never>(() => {}), { once: true }),
-    );
+
+    vi.stubGlobal("fetch", vi.fn(fetch).mockImplementationOnce(hangingFetch));
 
     const promise = getPullRequests({ ...options, requestTimeoutMs: 50 });
     await skipRetryWaitAfterTimeout(setTimeoutSpy, 2000);
@@ -156,13 +165,8 @@ describe("getPullRequests", () => {
   it("throws after three timeouts in a row", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
     const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
-    let attempts = 0;
-    server.use(
-      http.post(GITHUB_GRAPHQL_URL, () => {
-        attempts++;
-        return new Promise<never>(() => {});
-      }),
-    );
+    const fetchMock = vi.fn(hangingFetch);
+    vi.stubGlobal("fetch", fetchMock);
 
     const promise = getPullRequests({ ...options, requestTimeoutMs: 50 });
     const assertion = expect(promise).rejects.toThrow("GitHub API request timed out after 3 attempts");
@@ -170,7 +174,7 @@ describe("getPullRequests", () => {
     await skipRetryWaitAfterTimeout(setTimeoutSpy, 2000);
     await skipRetryWaitAfterTimeout(setTimeoutSpy, 4000);
     await assertion;
-    expect(attempts).toBe(3);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("throws on a 401 without putting the token in the message", async () => {
