@@ -7,13 +7,16 @@ import {
   type GetRowIdParams,
 } from "ag-grid-community";
 import { AgGridProvider, AgGridReact } from "ag-grid-react";
-import { useState } from "react";
+import { useMemo } from "react";
 
+import { FLAG_CONFIG, getFlags } from "@/data/get-flags";
 import type { PullRequest } from "@/data/pull-request";
 
 import { CiCell } from "./cell-renderers/CiCell";
 import { DateCell } from "./cell-renderers/DateCell";
 import { DraftCell } from "./cell-renderers/DraftCell";
+import { FlagsCell } from "./cell-renderers/FlagsCell";
+import { formatFlags } from "./cell-renderers/formatters";
 import type { GridContext } from "./cell-renderers/grid-context";
 import { LabelsCell } from "./cell-renderers/LabelsCell";
 import { LinesChangedCell } from "./cell-renderers/LinesChangedCell";
@@ -33,6 +36,16 @@ const defaultColDef: ColDef<PullRequest> = {
 
 const columnDefs: ColDef<PullRequest>[] = [
   { headerName: "#", field: "number" },
+  {
+    headerName: "Flags",
+    colId: "flags",
+    cellRenderer: FlagsCell,
+    valueGetter: ({ data, context }) =>
+      data ? getFlags(data, context.now, FLAG_CONFIG, context.viewerLogin) : undefined,
+    valueFormatter: ({ value }) => formatFlags(value ?? []),
+    sortable: false,
+    filter: false,
+  },
   { headerName: "Title", field: "title" },
   { headerName: "Author", field: "author" },
   { headerName: "Draft", field: "isDraft", cellRenderer: DraftCell },
@@ -66,8 +79,10 @@ const columnDefs: ColDef<PullRequest>[] = [
 
 const getRowId = ({ data }: GetRowIdParams<PullRequest>) => String(data.number);
 
-export function PullRequestGrid({ rows, now }: { rows: PullRequest[]; now: Date }) {
-  const [context] = useState<GridContext>(() => ({ now })); // The grid reads `context` only at setup, so create the object once.
+type Props = { rows: PullRequest[]; now: Date; viewerLogin: string };
+
+export function PullRequestGrid({ rows, now, viewerLogin }: Props) {
+  const context = useMemo<GridContext>(() => ({ now, viewerLogin }), [now, viewerLogin]);
 
   return (
     <AgGridProvider modules={modules}>
@@ -80,7 +95,7 @@ export function PullRequestGrid({ rows, now }: { rows: PullRequest[]; now: Date 
           defaultColDef={defaultColDef}
           getRowId={getRowId}
           context={context}
-          // Renders all 13 columns even when off screen. Tests need this
+          // Renders all 14 columns even when off screen. Tests need this
           // because jsdom has no layout.
           // may change this once more testing modalities are added
           suppressColumnVirtualisation

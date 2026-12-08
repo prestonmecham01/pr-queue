@@ -1,5 +1,6 @@
 import { startDemoWorker, stopDemoWorker } from "@/mocks/demo-worker";
 
+import demoMetadata from "../../public/demo/metadata.json";
 import { getPullRequests } from "./get-pull-requests";
 import type { PullRequest } from "./pull-request";
 
@@ -15,6 +16,8 @@ export type SourceState = {
   source: Source | null;
   loadedLabel: string | null;
   canLoadDemo: boolean;
+  viewerLogin: string;
+  now: Date;
 };
 
 const DEMO_REPO = { owner: "rails", name: "rails" };
@@ -34,6 +37,8 @@ export const initialState: SourceState = {
   source: null,
   loadedLabel: null,
   canLoadDemo: true,
+  viewerLogin: "",
+  now: new Date(),
 };
 
 export function createSourceController(dependencies = defaultDependencies) {
@@ -54,10 +59,16 @@ export function createSourceController(dependencies = defaultDependencies) {
     }
 
     await startWorker();
-    const { pullRequests } = await load({ token: DEMO_TOKEN, ...DEMO_REPO }, (progress) =>
+    const { pullRequests, viewerLogin } = await load({ token: DEMO_TOKEN, ...DEMO_REPO }, (progress) =>
       update({ progress }),
     );
-    return { rows: pullRequests, loadedLabel: `${DEMO_REPO.owner}/${DEMO_REPO.name} (demo)` };
+  
+    return {
+      rows: pullRequests,
+      viewerLogin,
+      now: new Date(demoMetadata.capturedAt),
+      loadedLabel: `${DEMO_REPO.owner}/${DEMO_REPO.name} (demo)`,
+    };
   }
 
   async function setSource(source: Source): Promise<void> {

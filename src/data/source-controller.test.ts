@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { gridRows } from "@/components/pull-request-rows.fixture";
+import demoMetadata from "../../public/demo/metadata.json";
 
 import { createSourceController } from "./source-controller";
 
@@ -43,6 +44,8 @@ describe("source controller", () => {
       error: null,
       source: { kind: "demo" },
       loadedLabel: "rails/rails (demo)",
+      viewerLogin: "user-a",
+      now: new Date(demoMetadata.capturedAt),
       canLoadDemo: false,
     });
   });

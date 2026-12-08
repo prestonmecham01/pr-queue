@@ -1,3 +1,4 @@
+import { FLAG_CONFIG, type FlagType } from "@/data/get-flags";
 import type { CiState, PullRequest } from "@/data/pull-request";
 
 export type ReviewDecision = NonNullable<PullRequest["reviewDecision"]>;
@@ -24,6 +25,19 @@ export const CI_STATES: Record<CiState, CiDisplay> = {
   EXPECTED: { label: "Expected", color: "#9a6700", icon: "circle" },
   NONE: { label: "No CI", color: undefined, icon: null },
 };
+
+export function getFlagDisplays(
+  config: typeof FLAG_CONFIG,
+): Record<FlagType, { label: string; color: string }> {
+  return {
+    ciFailing: { label: "CI Failing", color: "#CF222E" },
+    changesRequested: { label: "Changes Requested", color: "#0969DA" },
+    reviewRequested: { label: "Review Requested", color: "#1A7F37" },
+    inactive: { label: `Inactive ${config.inactiveDays}d+`, color: "#9A6700" },
+  };
+}
+
+export const FLAG_DISPLAYS = getFlagDisplays(FLAG_CONFIG);
 
 export const EMPTY = "—";
 
