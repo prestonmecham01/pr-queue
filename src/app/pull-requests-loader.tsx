@@ -20,8 +20,7 @@ function statusMessage({ loading, error, rows, loadedLabel }: SourceState): stri
 export default function PullRequestsLoader() {
   const [controller] = useState(() => createSourceController());
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
-  const { rows, loading, progress, canLoadDemo } = state;
-  const [now] = useState(() => new Date());
+  const { rows, loading, progress, canLoadDemo, now, viewerLogin } = state;
 
   function loadDemo() {
     if (canLoadDemo) void controller.setSource({ kind: "demo" });
@@ -56,7 +55,7 @@ export default function PullRequestsLoader() {
           </label>
         )}
       </div>
-      <PullRequestGrid rows={rows} now={now} />
+      <PullRequestGrid rows={rows} now={now} viewerLogin={viewerLogin} />
     </>
   );
 }

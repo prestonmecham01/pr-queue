@@ -1,6 +1,7 @@
+import type { Flag } from "@/data/get-flags";
 import type { CiState, PullRequest } from "@/data/pull-request";
 
-import { CI_STATES, EMPTY, REVIEW_DECISION_LABELS } from "./lookups";
+import { CI_STATES, EMPTY, FLAG_DISPLAYS, REVIEW_DECISION_LABELS } from "./lookups";
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -9,7 +10,6 @@ const WEEK = 7 * DAY;
 const MONTH = 30 * DAY;
 const YEAR = 365 * DAY;
 
-// Largest first: the first unit that fits is used.
 const UNITS: { unit: Intl.RelativeTimeFormatUnit; seconds: number }[] = [
   { unit: "year", seconds: YEAR },
   { unit: "month", seconds: MONTH },
@@ -24,7 +24,6 @@ const relativeTimeFormat = new Intl.RelativeTimeFormat("en", { numeric: "always"
 export function formatRelativeTime(iso: string | null, now: Date): string {
   if (iso === null) return EMPTY;
 
-  // Negative for a future date, which then counts as "just now".
   const elapsedSeconds = (now.getTime() - new Date(iso).getTime()) / 1000;
   const match = UNITS.find(({ seconds }) => elapsedSeconds >= seconds);
 
@@ -44,4 +43,10 @@ export function formatCiState(ciState: CiState): string {
 
 export function formatDraft(isDraft: boolean): string {
   return isDraft ? "Draft" : EMPTY;
+}
+
+export function formatFlags(flags: Flag[]): string {
+  if (flags.length === 0) return EMPTY;
+
+  return flags.map(({ type }) => FLAG_DISPLAYS[type].label).join(", ");
 }
