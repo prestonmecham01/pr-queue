@@ -4,6 +4,18 @@ export const FLAG_CONFIG = { inactiveDays: 7 };
 export type FlagType = "reviewRequested" | "changesRequested" | "ciFailing" | "inactive";
 export type Flag = { type: FlagType; reason: string };
 
+// Ranking rule for the Flags column, used by rank-pull-requests.ts:
+// 1. A PR whose higher priority flag comes earlier in this list ranks first.
+// 2. If the higher priority flags tie, the PR with more flags ranks first.
+// 3. If that ties too, the PR with the older updatedAt ranks first.
+// PRs with no flags rank after all flagged PRs and follow rules 2 and 3.
+export const FLAG_PRIORITY: FlagType[] = [
+  "reviewRequested",
+  "changesRequested",
+  "ciFailing",
+  "inactive",
+];
+
 const MS_PER_DAY = 86_400_000;
 
 // Flags are returned in a fixed order: the order of the checks below.

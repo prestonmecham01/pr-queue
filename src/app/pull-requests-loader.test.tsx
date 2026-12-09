@@ -23,11 +23,15 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const demoButton = () => screen.getByRole("button", { name: "Try with demo data" });
-const ownRepoButton = () => screen.getByRole("button", { name: "Use your own repo" });
+const ownRepoButton = () => screen.getByRole("button", { name: "Use your own repo (Coming soon)" });
 
 describe("PullRequestsLoader", () => {
-  it("shows the note with the capture date and repo", async () => {
+  it("shows the note with the capture date and repo once demo data is loaded", async () => {
+    load.mockResolvedValue(loaded);
     render(<PullRequestsLoader />);
+    expect(screen.queryByText(/pseudonymized snapshot/)).not.toBeInTheDocument();
+
+    fireEvent.click(demoButton());
 
     expect(
       await screen.findByText(
@@ -45,7 +49,6 @@ describe("PullRequestsLoader", () => {
     render(<PullRequestsLoader />);
     expect(demoButton()).toHaveAttribute("aria-disabled", "false");
     expect(ownRepoButton()).toHaveAttribute("aria-disabled", "true");
-    expect(ownRepoButton()).toHaveAccessibleDescription("Coming soon");
 
     fireEvent.click(demoButton());
 

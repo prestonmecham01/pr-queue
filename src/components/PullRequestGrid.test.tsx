@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { agTestIdFor, setupAgTestIds } from "ag-grid-community";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { PullRequestGrid } from "./PullRequestGrid";
 import { gridRows } from "./pull-request-rows.fixture";
@@ -50,7 +50,10 @@ describe("PullRequestGrid", () => {
     for (const [colId, headerName] of columns) {
       expect(screen.getByTestId(agTestIdFor.headerCell(colId))).toHaveTextContent(headerName);
     }
-    const headers = screen.getAllByRole("columnheader").map((header) => header.textContent?.trim());
+
+    const headers = screen
+      .getAllByRole("columnheader")
+      .map((header) => header.querySelector(".ag-header-cell-text")?.textContent);
     expect(headers).toEqual(columns.map(([, headerName]) => headerName));
   });
 
@@ -66,6 +69,8 @@ describe("PullRequestGrid", () => {
     const quiet = { ...gridRows[0], updatedAt: NOW.toISOString() };
     render(<PullRequestGrid rows={[quiet]} now={NOW} viewerLogin="user-b" />);
 
+    fireEvent.click(screen.getByRole("radio", { name: "All (1)" }));
+
     expect(await screen.findByTestId(agTestIdFor.cell("201", "flags"))).toHaveTextContent("—");
   });
 
@@ -77,5 +82,117 @@ describe("PullRequestGrid", () => {
 
     const cell = await screen.findByTestId(agTestIdFor.cell("202", "flags"));
     expect(cell).toHaveTextContent("Changes Requested, CI Failing, Inactive 7d+");
+  });
+
+  describe("Needs attention view", () => {
+    const quiet = { ...gridRows[0], number: 207, updatedAt: NOW.toISOString() };
+    const rowsWithQuiet = [...gridRows, quiet];
+
+    // Row ids in the order the grid shows them. The grid reuses row elements,
+    // so DOM order is not display order. Its row-index attribute is.
+    function shownIds() {
+      return screen
+        .getAllByRole("row")
+        .filter((row) => row.getAttribute("row-id") !== null)
+        .sort((a, b) => Number(a.getAttribute("row-index")) - Number(b.getAttribute("row-index")))
+        .map((row) => row.getAttribute("row-id"));
+    }
+
+    it("starts on Needs attention with counts, hiding unflagged rows", async () => {
+      render(<PullRequestGrid rows={rowsWithQuiet} now={NOW} viewerLogin="user-b" />);
+      await screen.findByTestId(agTestIdFor.cell("201", "number"));
+
+      expect(screen.getByRole("group", { name: "Show (6 PRs)" })).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "Needs attention (6)" })).toBeChecked();
+      expect(screen.getByRole("radio", { name: "All (7)" })).not.toBeChecked();
+      expect(shownIds()).not.toContain("207");
+      expect(shownIds()).toHaveLength(6);
+    });
+
+    it("shows every row after choosing All", async () => {
+      render(<PullRequestGrid rows={rowsWithQuiet} now={NOW} viewerLogin="user-b" />);
+      await screen.findByTestId(agTestIdFor.cell("201", "number"));
+
+      fireEvent.click(screen.getByRole("radio", { name: "All (7)" }));
+
+      await waitFor(() => expect(shownIds()).toHaveLength(7));
+      expect(screen.getByRole("group", { name: "Show (7 PRs)" })).toBeInTheDocument();
+      expect(shownIds().at(-1)).toBe("207");
+    });
+
+    it("sorts Flags in priority order first, and keeps rowData order", async () => {
+      const rows = [...rowsWithQuiet];
+      render(<PullRequestGrid rows={rows} now={NOW} viewerLogin="user-b" />);
+      await screen.findByTestId(agTestIdFor.cell("201", "number"));
+
+      expect(screen.getByTestId(agTestIdFor.headerCell("flags"))).toHaveAttribute(
+        "aria-sort",
+        "ascending",
+      );
+      // 202 has the most urgent flag (changes requested). 205 has CI failing.
+      expect(shownIds().slice(0, 2)).toEqual(["202", "205"]);
+      expect(rows.map(({ number }) => number)).toEqual([201, 202, 203, 204, 205, 206, 207]);
+    });
+
+    it("cycles the Flags sort: priority, reversed, GitHub order, priority", async () => {
+      render(<PullRequestGrid rows={rowsWithQuiet} now={NOW} viewerLogin="user-b" />);
+      await screen.findByTestId(agTestIdFor.cell("201", "number"));
+      fireEvent.click(screen.getByRole("radio", { name: "All (7)" }));
+      await waitFor(() => expect(shownIds()).toHaveLength(7));
+      const header = screen.getByTestId(agTestIdFor.headerCell("flags"));
+      const label = header.querySelector(".ag-header-cell-label") as HTMLElement;
+      const priority = shownIds();
+
+      fireEvent.click(label);
+      await waitFor(() => expect(header).toHaveAttribute("aria-sort", "descending"));
+      await waitFor(() => expect(shownIds()).toEqual([...priority].reverse()));
+
+      fireEvent.click(label);
+      await waitFor(() => expect(header).toHaveAttribute("aria-sort", "none"));
+      await waitFor(() =>
+        expect(shownIds()).toEqual(["201", "202", "203", "204", "205", "206", "207"]),
+      );
+
+      fireEvent.click(label);
+      await waitFor(() => expect(header).toHaveAttribute("aria-sort", "ascending"));
+      await waitFor(() => expect(shownIds()).toEqual(priority));
+    });
+
+    it("shows 'Nothing needs attention' only in Needs attention with no flagged rows", async () => {
+      render(<PullRequestGrid rows={[quiet]} now={NOW} viewerLogin="user-b" />);
+      await screen.findByTestId(agTestIdFor.headerCell("flags"));
+
+      expect(screen.getByText("Nothing needs attention")).toBeVisible();
+
+      fireEvent.click(screen.getByRole("radio", { name: "All (1)" }));
+      expect(screen.queryByText("Nothing needs attention")).not.toBeInTheDocument();
+    });
+
+    it("reports the visible count when it changes, but not on first render", async () => {
+      const onVisibleCountChange = vi.fn();
+      const { rerender } = render(
+        <PullRequestGrid
+          rows={rowsWithQuiet}
+          now={NOW}
+          viewerLogin="user-b"
+          onVisibleCountChange={onVisibleCountChange}
+        />,
+      );
+      await screen.findByTestId(agTestIdFor.cell("201", "number"));
+      expect(onVisibleCountChange).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("radio", { name: "All (7)" }));
+      expect(onVisibleCountChange).toHaveBeenLastCalledWith(7);
+
+      rerender(
+        <PullRequestGrid
+          rows={gridRows}
+          now={NOW}
+          viewerLogin="user-b"
+          onVisibleCountChange={onVisibleCountChange}
+        />,
+      );
+      expect(onVisibleCountChange).toHaveBeenCalledTimes(1);
+    });
   });
 });
