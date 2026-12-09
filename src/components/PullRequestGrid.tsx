@@ -1,17 +1,20 @@
 "use client";
-
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ClientSideRowModelModule,
   enableDevValidations,
+  ExternalFilterModule,
   type ColDef,
   type GetRowIdParams,
+  type IRowNode,
 } from "ag-grid-community";
 import { AgGridProvider, AgGridReact } from "ag-grid-react";
-import { useMemo } from "react";
 
-import { FLAG_CONFIG, getFlags } from "@/data/get-flags";
+import { FLAG_CONFIG, getFlags, type Flag } from "@/data/get-flags";
 import type { PullRequest } from "@/data/pull-request";
+import { compareByRank, hasFlags } from "@/data/rank-pull-requests";
 
+import { AttentionToggle, type View } from "./AttentionToggle";
 import { CiCell } from "./cell-renderers/CiCell";
 import { DateCell } from "./cell-renderers/DateCell";
 import { DraftCell } from "./cell-renderers/DraftCell";
@@ -27,7 +30,7 @@ if (process.env.NODE_ENV !== "production") {
   enableDevValidations();
 }
 
-const modules = [ClientSideRowModelModule];
+const modules = [ClientSideRowModelModule, ExternalFilterModule];
 
 const defaultColDef: ColDef<PullRequest> = {
   cellDataType: false,   // Plain text in every cell. Without this, AG Grid infers a type per column and shows booleans such as isDraft as checkboxes.
@@ -40,10 +43,18 @@ const columnDefs: ColDef<PullRequest>[] = [
     headerName: "Flags",
     colId: "flags",
     cellRenderer: FlagsCell,
-    valueGetter: ({ data, context }) =>
-      data ? getFlags(data, context.now, FLAG_CONFIG, context.viewerLogin) : undefined,
+    // Reads the flags computed once in PullRequestGrid. It does not call getFlags.
+    valueGetter: ({ data, context }) => (data ? context.flagsByNumber.get(data.number) : undefined),
     valueFormatter: ({ value }) => formatFlags(value ?? []),
-    sortable: false,
+    // Click cycle: priority, reversed priority, GitHub order, priority again.
+    sort: "asc", // Starts in priority order.
+    sortingOrder: ["asc", "desc", null],
+    // The grid reverses this result itself for "desc", so it is not reversed here.
+    comparator: (flagsA: Flag[] | undefined, flagsB: Flag[] | undefined, nodeA, nodeB) =>
+      compareByRank(
+        { flags: flagsA ?? [], updatedAt: nodeA.data?.updatedAt ?? "" },
+        { flags: flagsB ?? [], updatedAt: nodeB.data?.updatedAt ?? "" },
+      ),
     filter: false,
   },
   { headerName: "Title", field: "title" },
@@ -79,13 +90,56 @@ const columnDefs: ColDef<PullRequest>[] = [
 
 const getRowId = ({ data }: GetRowIdParams<PullRequest>) => String(data.number);
 
-type Props = { rows: PullRequest[]; now: Date; viewerLogin: string };
+type Props = {
+  rows: PullRequest[];
+  now: Date;
+  viewerLogin: string;
+  // Called when the number of visible rows changes, not on the first render.
+  onVisibleCountChange?: (count: number) => void;
+};
 
-export function PullRequestGrid({ rows, now, viewerLogin }: Props) {
-  const context = useMemo<GridContext>(() => ({ now, viewerLogin }), [now, viewerLogin]);
+export function PullRequestGrid({ rows, now, viewerLogin, onVisibleCountChange }: Props) {
+  const [view, setView] = useState<View>("attention");
+
+  const flagsByNumber = useMemo(
+    () => new Map(rows.map((row) => [row.number, getFlags(row, now, FLAG_CONFIG, viewerLogin)])),
+    [rows, now, viewerLogin],
+  );
+  const attentionCount = useMemo(
+    () => [...flagsByNumber.values()].filter(hasFlags).length,
+    [flagsByNumber],
+  );
+  const visibleCount = view === "attention" ? attentionCount : rows.length;
+
+  const context = useMemo<GridContext>(
+    () => ({ now, viewerLogin, flagsByNumber }),
+    [now, viewerLogin, flagsByNumber],
+  );
+
+  const isExternalFilterPresent = () => view === "attention";
+  const doesExternalFilterPass = (node: IRowNode<PullRequest>) =>
+    node.data !== undefined && hasFlags(flagsByNumber.get(node.data.number));
+
+  const previous = useRef({ rows, count: visibleCount });
+
+  useEffect(() => {
+    const { rows: previousRows, count: previousCount } = previous.current;
+    previous.current = { rows, count: visibleCount };
+    if (previousRows !== rows || previousCount === visibleCount) return;
+    onVisibleCountChange?.(visibleCount);
+  }, [rows, visibleCount, onVisibleCountChange]);
 
   return (
     <AgGridProvider modules={modules}>
+      <AttentionToggle
+        view={view}
+        onChange={setView}
+        attentionCount={attentionCount}
+        allCount={rows.length}
+      />
+      {view === "attention" && rows.length > 0 && attentionCount === 0 && (
+        <p>Nothing needs attention</p>
+      )}
       {/* The grid fills its parent, so the parent needs a fixed height. */}
       <div style={{ height: 600 }}>
         <AgGridReact<PullRequest>
@@ -95,6 +149,8 @@ export function PullRequestGrid({ rows, now, viewerLogin }: Props) {
           defaultColDef={defaultColDef}
           getRowId={getRowId}
           context={context}
+          isExternalFilterPresent={isExternalFilterPresent}
+          doesExternalFilterPass={doesExternalFilterPass}
           // Renders all 14 columns even when off screen. Tests need this
           // because jsdom has no layout.
           // may change this once more testing modalities are added
