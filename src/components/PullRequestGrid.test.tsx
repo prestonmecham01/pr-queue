@@ -102,7 +102,7 @@ describe("PullRequestGrid", () => {
       render(<PullRequestGrid rows={rowsWithQuiet} now={NOW} viewerLogin="user-b" />);
       await screen.findByTestId(agTestIdFor.cell("201", "number"));
 
-      expect(screen.getByRole("group", { name: "Show" })).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Show (6 PRs)" })).toBeInTheDocument();
       expect(screen.getByRole("radio", { name: "Needs attention (6)" })).toBeChecked();
       expect(screen.getByRole("radio", { name: "All (7)" })).not.toBeChecked();
       expect(shownIds()).not.toContain("207");
@@ -116,6 +116,7 @@ describe("PullRequestGrid", () => {
       fireEvent.click(screen.getByRole("radio", { name: "All (7)" }));
 
       await waitFor(() => expect(shownIds()).toHaveLength(7));
+      expect(screen.getByRole("group", { name: "Show (7 PRs)" })).toBeInTheDocument();
       expect(shownIds().at(-1)).toBe("207");
     });
 

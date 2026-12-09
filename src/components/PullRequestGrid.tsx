@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ClientSideRowModelModule,
   enableDevValidations,
@@ -96,9 +96,16 @@ type Props = {
   viewerLogin: string;
   // Called when the number of visible rows changes, not on the first render.
   onVisibleCountChange?: (count: number) => void;
+  actions?: ReactNode;
 };
 
-export function PullRequestGrid({ rows, now, viewerLogin, onVisibleCountChange }: Props) {
+export function PullRequestGrid({
+  rows,
+  now,
+  viewerLogin,
+  onVisibleCountChange,
+  actions,
+}: Props) {
   const [view, setView] = useState<View>("attention");
 
   const flagsByNumber = useMemo(
@@ -131,12 +138,15 @@ export function PullRequestGrid({ rows, now, viewerLogin, onVisibleCountChange }
 
   return (
     <AgGridProvider modules={modules}>
-      <AttentionToggle
-        view={view}
-        onChange={setView}
-        attentionCount={attentionCount}
-        allCount={rows.length}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <AttentionToggle
+          view={view}
+          onChange={setView}
+          attentionCount={attentionCount}
+          allCount={rows.length}
+        />
+        {actions}
+      </div>
       {view === "attention" && rows.length > 0 && attentionCount === 0 && (
         <p>Nothing needs attention</p>
       )}

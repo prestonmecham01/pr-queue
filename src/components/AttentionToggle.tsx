@@ -19,7 +19,9 @@ export function AttentionToggle({ view, onChange, attentionCount, allCount }: Pr
 
   return (
     <fieldset className="flex flex-wrap items-center gap-3">
-      <legend className="mb-1 font-semibold">Show</legend>
+      <legend className="mb-1 font-semibold">
+        Show ({countFormat.format(view === "attention" ? attentionCount : allCount)} PRs)
+      </legend>
       {options.map(({ value, label }) => (
         <label
           key={value}

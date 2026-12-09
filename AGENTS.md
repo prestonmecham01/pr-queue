@@ -36,11 +36,22 @@ PR Queue: a client-side pull request triage dashboard and front-end portfolio pr
 
 - Use semantic HTML first. Labeled native controls outside the grid.
 - Color is never the only signal; flagged rows show text reasons.
-- Icons that stand alone need a visible text label.
 - Respect `prefers-reduced-motion`.
 - Side panel: focus moves in on open; Escape closes it and returns focus to the originating row.
 - Announce meaningful changes through one polite live region. Don't announce every update.
 - Cite WCAG criteria by number and name, and tell the developer to verify them against the W3C text.
+
+## Comments
+
+- Write self-documenting code: clear names, small functions, explicit types.
+- Do not add comments that restate what the code does.
+  Bad:  // loop through PRs and check flags
+- Add a comment only when something is not obvious, and explain WHY, not what:
+  a workaround, an external API quirk, or a non-obvious edge case.
+  Good: // A null author (deleted account) never matches the viewer.
+- A `TODO(#N)` comment that points to a planned ticket is allowed. Remove it
+  in the ticket that does the work.
+- Do not leave commented-out code.
 
 ## Demo data and privacy
 
