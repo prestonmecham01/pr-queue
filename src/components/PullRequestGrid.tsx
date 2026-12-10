@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ClientSideRowModelModule,
   enableDevValidations,
   ExternalFilterModule,
+  type CellKeyDownEvent,
   type ColDef,
   type GetRowIdParams,
   type IRowNode,
@@ -17,6 +18,7 @@ import { compareByRank, hasFlags } from "@/data/rank-pull-requests";
 import { AttentionToggle, type View } from "./AttentionToggle";
 import { CiCell } from "./cell-renderers/CiCell";
 import { DateCell } from "./cell-renderers/DateCell";
+import { DetailsCell } from "./cell-renderers/DetailsCell";
 import { DraftCell } from "./cell-renderers/DraftCell";
 import { FlagsCell } from "./cell-renderers/FlagsCell";
 import { formatFlags } from "./cell-renderers/formatters";
@@ -25,10 +27,15 @@ import { LabelsCell } from "./cell-renderers/LabelsCell";
 import { LinesChangedCell } from "./cell-renderers/LinesChangedCell";
 import { EMPTY } from "./cell-renderers/lookups";
 import { ReviewDecisionCell } from "./cell-renderers/ReviewDecisionCell";
+import { DetailsPanel } from "./details-panel/DetailsPanel";
+import { hasMoreToScrollRight } from "./scroll-hint";
 
 if (process.env.NODE_ENV !== "production") {
   enableDevValidations();
 }
+
+const DETAILS_COLUMN_WIDTH = 110;
+const GRID_BORDER_WIDTH = 1;
 
 const modules = [ClientSideRowModelModule, ExternalFilterModule];
 
@@ -38,10 +45,11 @@ const defaultColDef: ColDef<PullRequest> = {
 };
 
 const columnDefs: ColDef<PullRequest>[] = [
-  { headerName: "#", field: "number" },
+  { headerName: "#", field: "number", width: 70 },
   {
     headerName: "Flags",
     colId: "flags",
+    width: 220,
     cellRenderer: FlagsCell,
     // Reads the flags computed once in PullRequestGrid. It does not call getFlags.
     valueGetter: ({ data, context }) => (data ? context.flagsByNumber.get(data.number) : undefined),
@@ -57,35 +65,52 @@ const columnDefs: ColDef<PullRequest>[] = [
       ),
     filter: false,
   },
-  { headerName: "Title", field: "title" },
-  { headerName: "Author", field: "author" },
-  { headerName: "Draft", field: "isDraft", cellRenderer: DraftCell },
-  { headerName: "Created", field: "createdAt", cellRenderer: DateCell },
-  { headerName: "Updated", field: "updatedAt", cellRenderer: DateCell },
+  { headerName: "Title", field: "title", width: 280 },
+  { headerName: "Author", field: "author", width: 120 },
+  { headerName: "Draft", field: "isDraft", width: 90, cellRenderer: DraftCell },
+  { headerName: "Created", field: "createdAt", width: 120, cellRenderer: DateCell },
+  { headerName: "Updated", field: "updatedAt", width: 120, cellRenderer: DateCell },
   {
     headerName: "Lines changed",
     colId: "linesChanged",
+    width: 140,
     cellRenderer: LinesChangedCell,
     valueGetter: ({ data }) => (data ? `+ ${data.additions} - ${data.deletions}` : undefined),
   },
-  { headerName: "Review decision", field: "reviewDecision", cellRenderer: ReviewDecisionCell },
+  { headerName: "Review decision", field: "reviewDecision", width: 170, cellRenderer: ReviewDecisionCell },
   {
     headerName: "Labels",
     colId: "labels",
+    width: 200,
     cellRenderer: LabelsCell,
     valueGetter: ({ data }) => data?.labels.map((label) => label.name).join(", "),
   },
-  { headerName: "CI", field: "ciState", cellRenderer: CiCell },
-  { headerName: "Comments", field: "commentCount" },
+  { headerName: "CI", field: "ciState", width: 110, cellRenderer: CiCell },
+  { headerName: "Comments", field: "commentCount", width: 120 },
   {
     headerName: "Last comment",
     colId: "lastComment",
+    width: 140,
     cellRenderer: DateCell,
     // All dates are UTC ISO strings, so sorting as text sorts by time.
     // An empty array gives undefined.
     valueGetter: ({ data }) => (data ? [...data.recentCommentDates].sort().at(-1) : undefined),
   },
-  { headerName: "Last commit", field: "lastCommitDate", cellRenderer: DateCell },
+  { headerName: "Last commit", field: "lastCommitDate", width: 130, cellRenderer: DateCell },
+  {
+    headerName: "Details",
+    colId: "details",
+    cellRenderer: DetailsCell,
+    pinned: "right",
+    lockPinned: true,
+    suppressMovable: true,
+    sortable: false,
+    filter: false,
+    resizable: false,
+    width: DETAILS_COLUMN_WIDTH,
+    minWidth: DETAILS_COLUMN_WIDTH,
+    maxWidth: DETAILS_COLUMN_WIDTH,
+  },
 ];
 
 const getRowId = ({ data }: GetRowIdParams<PullRequest>) => String(data.number);
@@ -118,9 +143,32 @@ export function PullRequestGrid({
   );
   const visibleCount = view === "attention" ? attentionCount : rows.length;
 
+  const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
+  const selectedPr = rows.find(({ number }) => number === selectedNumber) ?? null;
+
+  const openDetails = useCallback((number: number) => setSelectedNumber(number), []);
+  const closeDetails = useCallback(() => setSelectedNumber(null), []);
+
+  const openOnActivationKey = ({ event, colDef, data }: CellKeyDownEvent<PullRequest>) => {
+    const isActivationKey = !!event && "key" in event && (event.key === "Enter" || event.key === " ");
+    if (isActivationKey && colDef.colId === "details" && data) openDetails(data.number);
+  };
+
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  // The grid's own scroll container, found by its class name. The grid API has
+  // no call that reports the scroll width.
+  const updateScrollHint = useCallback(() => {
+    const viewport = wrapperRef.current?.querySelector<HTMLElement>(
+      ".ag-body-horizontal-scroll-viewport",
+    );
+    setCanScrollRight(viewport ? hasMoreToScrollRight(viewport) : false);
+  }, []);
+
   const context = useMemo<GridContext>(
-    () => ({ now, viewerLogin, flagsByNumber }),
-    [now, viewerLogin, flagsByNumber],
+    () => ({ now, viewerLogin, flagsByNumber, openDetails }),
+    [now, viewerLogin, flagsByNumber, openDetails],
   );
 
   const isExternalFilterPresent = () => view === "attention";
@@ -151,8 +199,19 @@ export function PullRequestGrid({
         <p>Nothing needs attention</p>
       )}
       {/* The grid fills its parent, so the parent needs a fixed height. */}
-      <div style={{ height: 600 }}>
+      <div ref={wrapperRef} className="grid-scroll-area" style={{ height: 600 }}>
+        <div
+          aria-hidden="true"
+          className="grid-scroll-fade"
+          data-visible={canScrollRight}
+          style={{ right: DETAILS_COLUMN_WIDTH + GRID_BORDER_WIDTH }}
+        />
         <AgGridReact<PullRequest>
+          onCellKeyDown={openOnActivationKey}
+          onBodyScroll={updateScrollHint}
+          onGridSizeChanged={updateScrollHint}
+          onColumnResized={updateScrollHint}
+          onFirstDataRendered={updateScrollHint}
           rowModelType="clientSide"  // default row model type, here for clarity
           rowData={rows}
           columnDefs={columnDefs}
@@ -161,12 +220,13 @@ export function PullRequestGrid({
           context={context}
           isExternalFilterPresent={isExternalFilterPresent}
           doesExternalFilterPass={doesExternalFilterPass}
-          // Renders all 14 columns even when off screen. Tests need this
+          // Renders all 15 columns even when off screen. Tests need this
           // because jsdom has no layout.
           // may change this once more testing modalities are added
           suppressColumnVirtualisation
         />
       </div>
+      <DetailsPanel pr={selectedPr} flagsByNumber={flagsByNumber} onClose={closeDetails} />
     </AgGridProvider>
   );
 }

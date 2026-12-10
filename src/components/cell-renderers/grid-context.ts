@@ -4,4 +4,5 @@ export type GridContext = {
   now: Date;
   viewerLogin: string;
   flagsByNumber: Map<number, Flag[]>;
+  openDetails: (number: number) => void;
 };

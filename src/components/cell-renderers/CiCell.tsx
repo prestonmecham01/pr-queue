@@ -3,7 +3,7 @@
 import type { CustomCellRendererProps } from "ag-grid-react";
 import type { ReactNode } from "react";
 
-import type { PullRequest } from "@/data/pull-request";
+import type { CiState, PullRequest } from "@/data/pull-request";
 
 import { formatCiState } from "./formatters";
 import { CI_STATES, type CiIcon } from "./lookups";
@@ -16,10 +16,8 @@ const ICON_SHAPES: Record<CiIcon, ReactNode> = {
   circle: <circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" strokeWidth="2" />,
 };
 
-export function CiCell({ data }: CustomCellRendererProps<PullRequest>) {
-  if (!data) return null;
-  
-  const { color, icon } = CI_STATES[data.ciState];
+export function CiStatus({ ciState }: { ciState: CiState }) {
+  const { color, icon } = CI_STATES[ciState];
 
   return (
     <span className="inline-flex items-center gap-1.5" style={{ color }}>
@@ -28,7 +26,13 @@ export function CiCell({ data }: CustomCellRendererProps<PullRequest>) {
           {ICON_SHAPES[icon]}
         </svg>
       )}
-      {formatCiState(data.ciState)}
+      {formatCiState(ciState)}
     </span>
   );
+}
+
+export function CiCell({ data }: CustomCellRendererProps<PullRequest>) {
+  if (!data) return null;
+
+  return <CiStatus ciState={data.ciState} />;
 }

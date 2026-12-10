@@ -6,13 +6,14 @@ import type { PullRequest } from "@/data/pull-request";
 
 import { EMPTY } from "./lookups";
 
-const BORDER = "1px solid var(--ag-border-color)";
+const PILL_TEXT_COLOR = "#181D1F";
+const BORDER = "1px solid var(--ag-border-color, #d1d2d2)";
 
 export function LabelPill({ name, color }: { name: string; color: string }) {
   return (
     <span
       className="inline-flex items-center gap-1.5 rounded-full bg-white px-2 text-xs leading-5"
-      style={{ border: BORDER }}
+      style={{ border: BORDER, color: PILL_TEXT_COLOR }}
     >
       <span
         className="size-2.5 rounded-full"
