@@ -25,3 +25,4 @@ recorded as an ADR.
 | [0003](adr/0003-pat-auth.md) | Fine-grained read-only PAT held in memory for GitHub auth | Accepted |
 | [0004](adr/0004-ai-assisted-coding.md) | AI-Assisted Coding Disclosure | Accepted |
 | [0005](adr/0005-demo-repo.md) | Demo data source: rails/rails, full capture at 25 per page | Accepted |
+| [0006](adr/0006-timestamp-handling.md) | Handling timestamps across the application | Accepted |
