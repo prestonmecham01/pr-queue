@@ -24,3 +24,80 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.details-panel {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(32rem, 100vw);
+  overflow-y: auto;
+  padding: 1rem;
+  background: #ffffff;
+  color: #181d1f;
+  transform: translateX(100%);
+  transition:
+    transform 200ms ease-out,
+    display 200ms allow-discrete,
+    overlay 200ms allow-discrete;
+}
+
+.details-panel[open] {
+  transform: translateX(0);
+}
+
+@starting-style {
+  .details-panel[open] {
+    transform: translateX(100%);
+  }
+}
+
+.details-panel::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition:
+    background-color 200ms ease-out,
+    display 200ms allow-discrete,
+    overlay 200ms allow-discrete;
+}
+
+.details-panel[open]::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+@starting-style {
+  .details-panel[open]::backdrop {
+    background: rgb(0 0 0 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .details-panel,
+  .details-panel::backdrop {
+    transition: none;
+  }
+}
+
+.grid-scroll-area {
+  position: relative;
+}
+
+.grid-scroll-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 40px;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent, #ffffff);
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+
+.grid-scroll-fade[data-visible="true"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-scroll-fade {
+    transition: none;
+  }
+}
