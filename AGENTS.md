@@ -67,7 +67,7 @@ Fill these in once the project is scaffolded:
 - Lint: `npm run lint`
 - Type-check: `npm run type-check`
 - Unit tests (Vitest): `npm run test` (single run; don't use watch mode, it never exits)
-- Accessibility tests (Playwright + axe): `TODO`
+- Accessibility tests (Playwright + axe): `npm run test:e2e` (run `npm run build` first; it serves `out/`)
 - Build: `npm run build`
 
 Run lint, type-check, and tests before saying a task is done.
