@@ -28,3 +28,4 @@ recorded as an ADR.
 | [0006](adr/0006-timestamp-handling.md) | Handling timestamps across the application | Accepted |
 | [0007](adr/0007-last-updated-at-inactive.md) | Using updatedAt for the inactive flag | Accepted |
 | [0008](adr/0008-flag-rules-and-ranking.md) | How flag rules and rankings are determined | Accepted |
+| [000](adr/0009-msw-vs-fallback.md) | MSW setup vs not using a fallback | Accepted |
