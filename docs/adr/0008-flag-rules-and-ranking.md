@@ -1,0 +1,52 @@
+# 0008. Flag rules and ranking
+
+**Date:** 2026-12-10
+**Status:** Accepted
+
+## Headline
+Four flags are checked in a fixed order, and PRs are ranked by their best flag, then by flag count, then by oldest update.
+
+## Decision
+Each PR gets zero or more flags from a pure function, `getFlags(pr, now, config, viewerLogin)`:
+
+| Flag | Fires when | Reason text |
+|---|---|---|
+| `reviewRequested` | The viewer is a requested reviewer with `kind === "User"`. Teams are skipped. Case is ignored. | Review requested of you |
+| `changesRequested` | The PR author is the viewer and `reviewDecision === "CHANGES_REQUESTED"`. A null author never matches. Case is ignored. | Changes requested on your PR |
+| `ciFailing` | `ciState` is `FAILURE` or `ERROR`. | CI failing |
+| `inactive` | Whole days since `updatedAt` are at least `FLAG_CONFIG.inactiveDays` (default 9). | No activity for N days ("1 day" when N is 1) |
+
+Ranking uses a separate pure function:
+1. A PR whose highest priority flag comes earlier in the list ranks first. The list order is `reviewRequested`, `changesRequested`, `ciFailing`, `inactive`.
+2. If those tie, the PR with more flags ranks first.
+3. If that ties too, the PR with the older `updatedAt` ranks first.
+4. PRs with no flags rank after all flagged PRs, then follow rule 3.
+
+`ciFailing` and `inactive` apply to every PR. `reviewRequested` and `changesRequested` depend on the viewer. The grid opens on "Needs attention" (PRs with at least one flag), with a toggle to "All". The Flags column header cycles priority order, reversed priority order, then GitHub's original order.
+
+## Why
+- Each flag maps to something a person can do: review, fix, investigate, or follow up.
+- The priority order puts a PR where someone is waiting on you first, then your own blocked PR, then CI failures, then inactivity.
+- Applying CI and inactivity flags to every PR keeps them useful on a small repository, where only a few PRs match.
+- Keeping the flag logic and the ranking as pure functions makes both easy to test with fixed inputs.
+- Keeping GitHub's original order available matters, because users will recognize it.
+
+## Alternatives rejected
+- A "large PR" flag: size is not something a person acts on.
+- A "ready to merge" flag (approved with passing CI): deferred, not rejected. `APPROVED` never appears in the demo data, so it cannot be shown there. It would matter on repositories that require reviews.
+- A highlighted row: it competes with hover, selection and the CI colors, and in the Needs attention view every row is flagged anyway.
+- Pre-sorting the data by priority: it would remove GitHub's original order as an option.
+- Limiting CI and inactivity flags to the viewer's own PRs: it would hide useful signals on small repositories.
+
+## Evidence
+- `reviewDecision` across the 1,269 demo PRs: null 1,225, `CHANGES_REQUESTED` 44, `APPROVED` 0, `REVIEW_REQUIRED` 0.
+- The 44 PRs with changes requested come from 42 different authors.
+- The demo user (user-002) is a requested reviewer on 24 PRs, the most of any user. They authored 3 PRs, none with changes requested.
+- Vitest covers each flag, the thresholds, case handling, null authors, flag order, input immutability, and the ranking function (priority, flag count, oldest first, unflagged last).
+
+## What I would change
+- A "ready to merge" flag for the viewer's own PRs is a backlog card. It only fires where GitHub reports a review decision, so it depends on the repository's review settings. (Ticket #81)
+- `changesRequested` never fires for the demo user. A demo user switcher is a backlog card.
+- The priority order is a judgment, not a measurement.
+- The 9-day inactive threshold is a placeholder. At 9 days, 1,212 of the 1,269 demo PRs are inactive, so Needs attention is close to the whole table. An external threshold input is planned for Sprint 4, and Saved Views will keep the user's choice.
+- A flag filter (choose which flags to show) is a future task.

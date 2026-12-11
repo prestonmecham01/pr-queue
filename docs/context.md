@@ -26,4 +26,5 @@ recorded as an ADR.
 | [0004](adr/0004-ai-assisted-coding.md) | AI-Assisted Coding Disclosure | Accepted |
 | [0005](adr/0005-demo-repo.md) | Demo data source: rails/rails, full capture at 25 per page | Accepted |
 | [0006](adr/0006-timestamp-handling.md) | Handling timestamps across the application | Accepted |
-| [0007](adr/0007-last-updated-at-inactive.md) | Handling timestamps across the application | Accepted |
+| [0007](adr/0007-last-updated-at-inactive.md) | Using updatedAt for the inactive flag | Accepted |
+| [0008](adr/0008-flag-rules-and-ranking.md) | How flag rules and rankings are determined | Accepted |
