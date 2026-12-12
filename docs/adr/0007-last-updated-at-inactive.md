@@ -7,7 +7,7 @@
 The Inactive flag is measured from a PR's last-updated time (`updatedAt`), not from how long it has been open.
 
 ## Decision
-A PR is flagged Inactive when it has had no update for `FLAG_CONFIG.inactiveDays` or more whole days. The default is 9, a placeholder kept in one config. The pill reads "Inactive 9d+" and the full reason reads "No activity for N days". It uses the same field the Updated column shows.
+A PR is flagged Inactive when it has had no update for `FLAG_CONFIG.inactiveDays` or more whole days. The default is 7, a placeholder kept in one config. The pill reads "Inactive 7d+" and the full reason reads "No activity for N days". It uses the same field the Updated column shows.
 
 ## Why
 - Open-age varies widely between repositories, and it falsely flags long-running branches and drafts. A PR opened 400 days ago with a comment yesterday is old but active.
@@ -32,4 +32,4 @@ Read-only check of the demo data (1,269 PRs, `now` = the capture date):
 ## What I would change
 - I have not tested what moves `updatedAt`, so I cannot say what it includes. The data suggests it reflects events I do not fetch.
 - A proper version needs the author type on comments, reviews and commit authors, a larger comment window (20 bot comments could hide an older human one), and probably a smaller page size.
-- The 9-day default is a placeholder.
+- The 7-day default is a placeholder.
