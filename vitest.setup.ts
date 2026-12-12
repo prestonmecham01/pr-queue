@@ -12,3 +12,11 @@ if (typeof HTMLDialogElement !== "undefined") {
     this.dispatchEvent(new Event("close"));
   };
 }
+
+// jsdom has no ResizeObserver. This stand-in never fires. A test that needs
+// resizes replaces it with vi.stubGlobal.
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};

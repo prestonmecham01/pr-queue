@@ -20,7 +20,7 @@ export function DetailsCell({
         aria-label={`Details for PR ${data.number}`}
         aria-haspopup="dialog"
         aria-describedby={descriptionId}
-        className="w-full cursor-pointer rounded border border-(--ag-border-color) text-sm"
+        className="w-full cursor-pointer rounded border border-(--ag-border-color) bg-gray-50 text-sm"
         onClick={() => context.openDetails(data.number)}
       >
         Details

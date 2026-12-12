@@ -28,6 +28,7 @@ import { LinesChangedCell } from "./cell-renderers/LinesChangedCell";
 import { EMPTY } from "./cell-renderers/lookups";
 import { ReviewDecisionCell } from "./cell-renderers/ReviewDecisionCell";
 import { DetailsPanel } from "./details-panel/DetailsPanel";
+import { GridScrollbar } from "./GridScrollbar";
 import { hasMoreToScrollRight } from "./scroll-hint";
 
 if (process.env.NODE_ENV !== "production") {
@@ -36,6 +37,8 @@ if (process.env.NODE_ENV !== "production") {
 
 const DETAILS_COLUMN_WIDTH = 110;
 const GRID_BORDER_WIDTH = 1;
+const PILL_COLUMN_MIN_WIDTH = 110;
+const DATE_COLUMN_WIDTH = 130;
 
 const modules = [ClientSideRowModelModule, ExternalFilterModule];
 
@@ -50,6 +53,7 @@ const columnDefs: ColDef<PullRequest>[] = [
     headerName: "Flags",
     colId: "flags",
     width: 220,
+    minWidth: PILL_COLUMN_MIN_WIDTH,
     cellRenderer: FlagsCell,
     // Reads the flags computed once in PullRequestGrid. It does not call getFlags.
     valueGetter: ({ data, context }) => (data ? context.flagsByNumber.get(data.number) : undefined),
@@ -68,8 +72,8 @@ const columnDefs: ColDef<PullRequest>[] = [
   { headerName: "Title", field: "title", width: 280 },
   { headerName: "Author", field: "author", width: 120 },
   { headerName: "Draft", field: "isDraft", width: 90, cellRenderer: DraftCell },
-  { headerName: "Created", field: "createdAt", width: 120, cellRenderer: DateCell },
-  { headerName: "Updated", field: "updatedAt", width: 120, cellRenderer: DateCell },
+  { headerName: "Created", field: "createdAt", width: DATE_COLUMN_WIDTH, cellRenderer: DateCell },
+  { headerName: "Updated", field: "updatedAt", width: DATE_COLUMN_WIDTH, cellRenderer: DateCell },
   {
     headerName: "Lines changed",
     colId: "linesChanged",
@@ -82,6 +86,7 @@ const columnDefs: ColDef<PullRequest>[] = [
     headerName: "Labels",
     colId: "labels",
     width: 200,
+    minWidth: PILL_COLUMN_MIN_WIDTH,
     cellRenderer: LabelsCell,
     valueGetter: ({ data }) => data?.labels.map((label) => label.name).join(", "),
   },
@@ -90,13 +95,12 @@ const columnDefs: ColDef<PullRequest>[] = [
   {
     headerName: "Last comment",
     colId: "lastComment",
-    width: 140,
+    width: DATE_COLUMN_WIDTH,
     cellRenderer: DateCell,
     // All dates are UTC ISO strings, so sorting as text sorts by time.
-    // An empty array gives undefined.
     valueGetter: ({ data }) => (data ? [...data.recentCommentDates].sort().at(-1) : undefined),
   },
-  { headerName: "Last commit", field: "lastCommitDate", width: 130, cellRenderer: DateCell },
+  { headerName: "Last commit", field: "lastCommitDate", width: DATE_COLUMN_WIDTH, cellRenderer: DateCell },
   {
     headerName: "Details",
     colId: "details",
@@ -156,15 +160,28 @@ export function PullRequestGrid({
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const [scroll, setScroll] = useState({ left: 0, max: 0 });
 
   // The grid's own scroll container, found by its class name. The grid API has
   // no call that reports the scroll width.
+  const getScrollViewport = () =>
+    wrapperRef.current?.querySelector<HTMLElement>(".ag-body-horizontal-scroll-viewport");
+
   const updateScrollHint = useCallback(() => {
-    const viewport = wrapperRef.current?.querySelector<HTMLElement>(
-      ".ag-body-horizontal-scroll-viewport",
-    );
+    const viewport = getScrollViewport();
     setCanScrollRight(viewport ? hasMoreToScrollRight(viewport) : false);
+    setScroll(
+      viewport
+        ? { left: viewport.scrollLeft, max: viewport.scrollWidth - viewport.clientWidth }
+        : { left: 0, max: 0 },
+    );
   }, []);
+
+  const scrollGridTo = (left: number) => {
+    const viewport = getScrollViewport();
+    if (viewport) viewport.scrollLeft = left;
+    setScroll((current) => ({ ...current, left }));
+  };
 
   const context = useMemo<GridContext>(
     () => ({ now, viewerLogin, flagsByNumber, openDetails }),
@@ -224,6 +241,12 @@ export function PullRequestGrid({
           // because jsdom has no layout.
           // may change this once more testing modalities are added
           suppressColumnVirtualisation
+        />
+        <GridScrollbar
+          scrollLeft={scroll.left}
+          maxScrollLeft={scroll.max}
+          onScroll={scrollGridTo}
+          width={`calc(100% - ${DETAILS_COLUMN_WIDTH + 2 * GRID_BORDER_WIDTH}px)`}
         />
       </div>
       <DetailsPanel pr={selectedPr} flagsByNumber={flagsByNumber} onClose={closeDetails} />

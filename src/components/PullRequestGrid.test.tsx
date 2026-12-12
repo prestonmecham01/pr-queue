@@ -31,10 +31,10 @@ const DETAILS_CELL =
 
 const expectedRows = [
   ["201", "Inactive 7d+Inactive 7d+", "Add retry to the sync job", "user-a", "—", "1 month ago", "4 weeks ago", "+120−14120 added, 14 removed", "Approved", "enhancementenhancement", "Success", "1", "4 weeks ago", "1 month ago", DETAILS_CELL],
-  ["202", "Changes RequestedCI FailingInactive 7d+Changes Requested, CI Failing, Inactive 7d+", "Update dependency versions", "user-b", "—", "4 weeks ago", "3 weeks ago", "+30−2830 added, 28 removed", "Changes Requested", "bugdocsbug, docs", "Failure", "12", "3 weeks ago", "4 weeks ago", DETAILS_CELL],
+  ["202", "Changes Requested+2Changes Requested, CI Failing, Inactive 7d+", "Update dependency versions", "user-b", "—", "4 weeks ago", "3 weeks ago", "+30−2830 added, 28 removed", "Changes Requested", "bug+1bug, docs", "Failure", "12", "3 weeks ago", "4 weeks ago", DETAILS_CELL],
   ["203", "Inactive 7d+Inactive 7d+", "WIP: new settings page", "user-c", "Draft", "3 weeks ago", "2 weeks ago", "+640−80640 added, 80 removed", "Review Required", "—", "Pending", "0", "—", "2 weeks ago", DETAILS_CELL],
   ["204", "Inactive 7d+Inactive 7d+", "Fix typo in README", "user-a", "—", "2 weeks ago", "2 weeks ago", "+1−11 added, 1 removed", "—", "—", "No CI", "0", "—", "—", DETAILS_CELL],
-  ["205", "CI FailingInactive 7d+CI Failing, Inactive 7d+", "Remove unused helper", "—", "—", "2 weeks ago", "2 weeks ago", "−4545 removed", "Review Required", "—", "Error", "2", "2 weeks ago", "2 weeks ago", DETAILS_CELL],
+  ["205", "CI Failing+1CI Failing, Inactive 7d+", "Remove unused helper", "—", "—", "2 weeks ago", "2 weeks ago", "−4545 removed", "Review Required", "—", "Error", "2", "2 weeks ago", "2 weeks ago", DETAILS_CELL],
   ["206", "Inactive 7d+Inactive 7d+", "Rename a file", "user-b", "—", "2 weeks ago", "2 weeks ago", "—", "Approved", "—", "Expected", "0", "—", "2 weeks ago", DETAILS_CELL],
 ];
 
@@ -45,6 +45,12 @@ async function renderGrid() {
   render(<PullRequestGrid rows={gridRows} now={NOW} viewerLogin="user-b" />);
   // The grid renders after the first paint, so wait for the first cell.
   await screen.findByTestId(agTestIdFor.cell("201", "number"));
+}
+
+function cellText(cell: HTMLElement) {
+  const copy = cell.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll("[data-measure]").forEach((node) => node.remove());
+  return copy.textContent;
 }
 
 describe("PullRequestGrid", () => {
@@ -65,7 +71,7 @@ describe("PullRequestGrid", () => {
     await renderGrid();
 
     const rowId = cells[0];
-    const shown = columns.map(([colId]) => screen.getByTestId(agTestIdFor.cell(rowId, colId)).textContent);
+    const shown = columns.map(([colId]) => cellText(screen.getByTestId(agTestIdFor.cell(rowId, colId))));
     expect(shown).toEqual(cells);
   });
 
