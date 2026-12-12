@@ -6,7 +6,7 @@ import { createSourceController, type SourceState } from "@/data/source-controll
 
 import { LandingNote } from "./landing-note";
 
-const BUTTON = "rounded border px-4 py-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50";
+const BUTTON = "cursor-pointer rounded border border-gray-500 bg-gray-50 text-gray-900 px-4 py-2 aria-disabled:cursor-not-allowed aria-disabled:bg-gray-300";
 
 // Highest priority first. "Showing" comes from the grid's toggle, so it
 // replaces the "Loaded" message once the visible count changes.
@@ -19,7 +19,7 @@ function statusMessage(
   if (showing) return showing;
   if (loadedLabel) return `Loaded ${rows.length} pull requests from ${loadedLabel}`;
 
-  return "";
+  return "0 pull requests loaded";
 }
 
 export default function PullRequestsLoader() {
@@ -47,6 +47,7 @@ export default function PullRequestsLoader() {
         <p role="status" className={message === showing ? "sr-only" : undefined}>
           {message}
         </p>
+        {message === showing && <p>{statusMessage(state, "")}</p>}
         {progress && progress.totalPages > 0 && (
           <label className="flex items-center gap-2">
             Loading page {progress.page} of {progress.totalPages}
@@ -63,7 +64,7 @@ export default function PullRequestsLoader() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              className={`${BUTTON} border-foreground bg-foreground text-background`}
+              className={BUTTON}
               aria-disabled={!canLoadDemo}
               onClick={loadDemo}
             >

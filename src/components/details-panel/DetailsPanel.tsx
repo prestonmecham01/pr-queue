@@ -73,7 +73,7 @@ export function DetailsPanel({ pr, flagsByNumber, onClose }: Props) {
         <h2 id={headingId} className="text-lg font-semibold">
           {shown && `PR #${shown.number}`}
         </h2>
-        <button type="button" className="cursor-pointer rounded border px-3 py-1" onClick={onClose}>
+        <button type="button" className="cursor-pointer rounded border border-gray-500 bg-gray-50 px-3 py-1 text-gray-900" onClick={onClose}>
           Close
         </button>
       </div>

@@ -12,13 +12,6 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
@@ -78,6 +71,51 @@ body {
 
 .grid-scroll-area {
   position: relative;
+}
+
+/* AG Grid adds ag-scrollbar-invisible when the system hides scrollbars until you
+   scroll. Its bar then draws nothing on hover, and Firefox offers no CSS to change
+   that, so GridScrollbar (a range input) stands in while the pointer is on the grid.
+   :active keeps it there while a drag leaves the grid. */
+.grid-scrollbar {
+  display: none;
+  position: absolute;
+  bottom: 1px;
+  left: 1px;
+  z-index: 3;
+  height: 14px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.grid-scroll-area:has(.ag-scrollbar-invisible):hover .grid-scrollbar,
+.grid-scroll-area:has(.ag-scrollbar-invisible) .grid-scrollbar:active {
+  display: block;
+}
+
+.grid-scroll-area:hover .ag-body-horizontal-scroll.ag-scrollbar-invisible.ag-apple-scrollbar {
+  visibility: hidden;
+}
+
+/* WebKit and Firefox need separate rules: a browser drops a whole selector list
+   when it does not know one of the pseudo-elements. */
+.grid-scrollbar::-webkit-slider-thumb {
+  appearance: none;
+  width: 160px;
+  height: 10px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--color-gray-500);
+}
+
+.grid-scrollbar::-moz-range-thumb {
+  width: 160px;
+  height: 10px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--color-gray-500);
 }
 
 .grid-scroll-fade {

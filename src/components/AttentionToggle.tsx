@@ -25,12 +25,13 @@ export function AttentionToggle({ view, onChange, attentionCount, allCount }: Pr
       {options.map(({ value, label }) => (
         <label
           key={value}
-          className={`flex items-center gap-2 rounded border px-3 py-1 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ${
-            view === value ? "border-2 font-semibold" : ""
+          className={`flex cursor-pointer items-center gap-2 rounded border border-gray-500 bg-gray-50 px-3 py-1 text-gray-900 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ${
+            view === value ? "font-semibold" : ""
           }`}
         >
           <input
             type="radio"
+            className="cursor-pointer"
             name="view"
             value={value}
             checked={view === value}
