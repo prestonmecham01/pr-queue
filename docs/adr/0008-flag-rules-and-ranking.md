@@ -14,7 +14,7 @@ Each PR gets zero or more flags from a pure function, `getFlags(pr, now, config,
 | `reviewRequested` | The viewer is a requested reviewer with `kind === "User"`. Teams are skipped. Case is ignored. | Review requested of you |
 | `changesRequested` | The PR author is the viewer and `reviewDecision === "CHANGES_REQUESTED"`. A null author never matches. Case is ignored. | Changes requested on your PR |
 | `ciFailing` | `ciState` is `FAILURE` or `ERROR`. | CI failing |
-| `inactive` | Whole days since `updatedAt` are at least `FLAG_CONFIG.inactiveDays` (default 9). | No activity for N days ("1 day" when N is 1) |
+| `inactive` | Whole days since `updatedAt` are at least `FLAG_CONFIG.inactiveDays` (default 7). | No activity for N days ("1 day" when N is 1) |
 
 Ranking uses a separate pure function:
 1. A PR whose highest priority flag comes earlier in the list ranks first. The list order is `reviewRequested`, `changesRequested`, `ciFailing`, `inactive`.
@@ -48,5 +48,5 @@ Ranking uses a separate pure function:
 - A "ready to merge" flag for the viewer's own PRs is a backlog card. It only fires where GitHub reports a review decision, so it depends on the repository's review settings. (Ticket #81)
 - `changesRequested` never fires for the demo user. A demo user switcher is a backlog card.
 - The priority order is a judgment, not a measurement.
-- The 9-day inactive threshold is a placeholder. At 9 days, 1,212 of the 1,269 demo PRs are inactive, so Needs attention is close to the whole table. An external threshold input is planned for Sprint 4, and Saved Views will keep the user's choice.
+- The 7-day inactive threshold is a placeholder. At 7 days, 1,212 of the 1,269 demo PRs are inactive, so Needs attention is close to the whole table. An external threshold input is planned for Sprint 4, and Saved Views will keep the user's choice.
 - A flag filter (choose which flags to show) is a future task.
