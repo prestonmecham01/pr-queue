@@ -16,6 +16,7 @@ import type { PullRequest } from "@/data/pull-request";
 import { compareByRank, hasFlags } from "@/data/rank-pull-requests";
 
 import { AttentionToggle, type View } from "./AttentionToggle";
+import { AuthorCell } from "./cell-renderers/AuthorCell";
 import { CiCell } from "./cell-renderers/CiCell";
 import { DateCell } from "./cell-renderers/DateCell";
 import { DetailsCell } from "./cell-renderers/DetailsCell";
@@ -30,6 +31,7 @@ import { ReviewDecisionCell } from "./cell-renderers/ReviewDecisionCell";
 import { DetailsPanel } from "./details-panel/DetailsPanel";
 import { GridScrollbar } from "./GridScrollbar";
 import { hasMoreToScrollRight } from "./scroll-hint";
+import { usePrefersReducedMotion } from "./use-prefers-reduced-motion";
 
 if (process.env.NODE_ENV !== "production") {
   enableDevValidations();
@@ -48,7 +50,7 @@ const defaultColDef: ColDef<PullRequest> = {
 };
 
 const columnDefs: ColDef<PullRequest>[] = [
-  { headerName: "#", field: "number", width: 70 },
+  { headerName: "PR #", field: "number", width: 90 },
   {
     headerName: "Flags",
     colId: "flags",
@@ -70,7 +72,7 @@ const columnDefs: ColDef<PullRequest>[] = [
     filter: false,
   },
   { headerName: "Title", field: "title", width: 280 },
-  { headerName: "Author", field: "author", width: 120 },
+  { headerName: "Author", field: "author", width: 120, cellRenderer: AuthorCell },
   { headerName: "Draft", field: "isDraft", width: 90, cellRenderer: DraftCell },
   { headerName: "Created", field: "createdAt", width: DATE_COLUMN_WIDTH, cellRenderer: DateCell },
   { headerName: "Updated", field: "updatedAt", width: DATE_COLUMN_WIDTH, cellRenderer: DateCell },
@@ -136,6 +138,7 @@ export function PullRequestGrid({
   actions,
 }: Props) {
   const [view, setView] = useState<View>("attention");
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   const flagsByNumber = useMemo(
     () => new Map(rows.map((row) => [row.number, getFlags(row, now, FLAG_CONFIG, viewerLogin)])),
@@ -234,6 +237,7 @@ export function PullRequestGrid({
           columnDefs={columnDefs}
           defaultColDef={defaultColDef}
           getRowId={getRowId}
+          animateRows={!prefersReducedMotion}
           context={context}
           isExternalFilterPresent={isExternalFilterPresent}
           doesExternalFilterPass={doesExternalFilterPass}

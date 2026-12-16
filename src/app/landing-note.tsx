@@ -14,7 +14,7 @@ async function fetchNote(): Promise<string> {
   const { source, capturedAt } = (await response.json()) as Metadata;
   const date = dateFormat.format(new Date(capturedAt));
 
-  return `Demo uses a pseudonymized snapshot of public pull request data captured on ${date} from ${source}.`;
+  return `Demo uses a pseudonymized snapshot of public pull request data captured on ${date} from ${source}. Ages are counted from that date.`;
 }
 
 export function LandingNote() {

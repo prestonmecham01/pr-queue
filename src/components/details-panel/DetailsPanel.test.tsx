@@ -64,15 +64,16 @@ describe("DetailsPanel", () => {
   it("opens as a modal, labelled by the PR heading", () => {
     renderPanel(pr, flags);
 
-    const dialog = screen.getByRole("dialog", { name: "PR #42" });
+    const name = `PR #42: ${pr.title}`;
+    const dialog = screen.getByRole("dialog", { name });
     expect(dialog).toHaveAttribute("open");
-    expect(within(dialog).getByRole("heading", { level: 2 })).toHaveTextContent("PR #42");
+    expect(within(dialog).getByRole("heading", { level: 2 })).toHaveTextContent(name);
   });
 
-  it("shows the full title and Draft status", () => {
+  it("shows Draft status, with no separate Title section", () => {
     renderPanel(pr, flags);
 
-    expect(section("Title")).toHaveTextContent(pr.title);
+    expect(screen.queryByRole("heading", { name: "Title" })).not.toBeInTheDocument();
     expect(screen.getByText("Draft")).toBeInTheDocument();
   });
 
@@ -83,12 +84,11 @@ describe("DetailsPanel", () => {
     expect(screen.queryByText("Open")).not.toBeInTheDocument();
   });
 
-  it("shows each flag as a pill with its full reason", () => {
+  it("shows each flag once, as its full reason", () => {
     renderPanel(pr, flags);
 
-    const flagged = section("Why it's flagged");
-    expect(within(flagged).getByText("CI Failing")).toBeInTheDocument();
-    expect(within(flagged).getByText("CI failing")).toBeInTheDocument();
+    const items = within(section("Why it's flagged")).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(["CI failing"]);
   });
 
   it("shows the review decision, reviewers and reviews in separate sections", () => {

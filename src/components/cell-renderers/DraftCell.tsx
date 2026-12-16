@@ -4,8 +4,11 @@ import type { CustomCellRendererProps } from "ag-grid-react";
 
 import type { PullRequest } from "@/data/pull-request";
 
+import { EmptyValue } from "./EmptyValue";
 import { formatDraft } from "./formatters";
 
 export function DraftCell({ data }: CustomCellRendererProps<PullRequest>) {
-  return data ? formatDraft(data.isDraft) : null;
+  if (!data) return null;
+
+  return data.isDraft ? formatDraft(data.isDraft) : <EmptyValue />;
 }

@@ -18,7 +18,7 @@ export const REVIEW_DECISION_LABELS: Record<ReviewDecision, string> = {
 };
 
 export const CI_STATES: Record<CiState, CiDisplay> = {
-  SUCCESS: { label: "Success", color: "#1f883d", icon: "check" },
+  SUCCESS: { label: "Success", color: "#1a7f37", icon: "check" },
   FAILURE: { label: "Failure", color: "#cf222e", icon: "x" },
   ERROR: { label: "Error", color: "#cf222e", icon: "x" },
   PENDING: { label: "Pending", color: "#9a6700", icon: "dot" },

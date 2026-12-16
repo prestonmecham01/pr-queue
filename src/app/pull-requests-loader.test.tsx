@@ -36,7 +36,7 @@ describe("PullRequestsLoader", () => {
 
     expect(
       await screen.findByText(
-        "Demo uses a pseudonymized snapshot of public pull request data captured on December 1, 2026 from example/repo.",
+        "Demo uses a pseudonymized snapshot of public pull request data captured on December 1, 2026 from example/repo. Ages are counted from that date.",
       ),
     ).toBeInTheDocument();
   });

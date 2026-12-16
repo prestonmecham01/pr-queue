@@ -9,7 +9,7 @@ import { gridRows } from "./pull-request-rows.fixture";
 const NOW = new Date("2026-12-01T09:00:00Z");
 
 const columns = [
-  ["number", "#"],
+  ["number", "PR #"],
   ["flags", "Flags"],
   ["title", "Title"],
   ["author", "Author"],
@@ -30,12 +30,12 @@ const DETAILS_CELL =
   "DetailsOpens a dialog with the details for this pull request. Press Enter or Space.";
 
 const expectedRows = [
-  ["201", "Inactive 7d+Inactive 7d+", "Add retry to the sync job", "user-a", "—", "1 month ago", "4 weeks ago", "+120−14120 added, 14 removed", "Approved", "enhancementenhancement", "Success", "1", "4 weeks ago", "1 month ago", DETAILS_CELL],
-  ["202", "Changes Requested+2Changes Requested, CI Failing, Inactive 7d+", "Update dependency versions", "user-b", "—", "4 weeks ago", "3 weeks ago", "+30−2830 added, 28 removed", "Changes Requested", "bug+1bug, docs", "Failure", "12", "3 weeks ago", "4 weeks ago", DETAILS_CELL],
-  ["203", "Inactive 7d+Inactive 7d+", "WIP: new settings page", "user-c", "Draft", "3 weeks ago", "2 weeks ago", "+640−80640 added, 80 removed", "Review Required", "—", "Pending", "0", "—", "2 weeks ago", DETAILS_CELL],
-  ["204", "Inactive 7d+Inactive 7d+", "Fix typo in README", "user-a", "—", "2 weeks ago", "2 weeks ago", "+1−11 added, 1 removed", "—", "—", "No CI", "0", "—", "—", DETAILS_CELL],
-  ["205", "CI Failing+1CI Failing, Inactive 7d+", "Remove unused helper", "—", "—", "2 weeks ago", "2 weeks ago", "−4545 removed", "Review Required", "—", "Error", "2", "2 weeks ago", "2 weeks ago", DETAILS_CELL],
-  ["206", "Inactive 7d+Inactive 7d+", "Rename a file", "user-b", "—", "2 weeks ago", "2 weeks ago", "—", "Approved", "—", "Expected", "0", "—", "2 weeks ago", DETAILS_CELL],
+  ["201", "Inactive 7d+Inactive 7d+", "Add retry to the sync job", "user-a", "—None", "1 month ago", "4 weeks ago", "+120−14120 added, 14 removed", "Approved", "enhancementenhancement", "Success", "1", "4 weeks ago", "1 month ago", DETAILS_CELL],
+  ["202", "Changes Requested+2Changes Requested, CI Failing, Inactive 7d+", "Update dependency versions", "user-b", "—None", "4 weeks ago", "3 weeks ago", "+30−2830 added, 28 removed", "Changes Requested", "bug+1bug, docs", "Failure", "12", "3 weeks ago", "4 weeks ago", DETAILS_CELL],
+  ["203", "Inactive 7d+Inactive 7d+", "WIP: new settings page", "user-c", "Draft", "3 weeks ago", "2 weeks ago", "+640−80640 added, 80 removed", "Review Required", "—None", "Pending", "0", "—None", "2 weeks ago", DETAILS_CELL],
+  ["204", "Inactive 7d+Inactive 7d+", "Fix typo in README", "user-a", "—None", "2 weeks ago", "2 weeks ago", "+1−11 added, 1 removed", "—None", "—None", "No CI", "0", "—None", "—None", DETAILS_CELL],
+  ["205", "CI Failing+1CI Failing, Inactive 7d+", "Remove unused helper", "—None", "—None", "2 weeks ago", "2 weeks ago", "−4545 removed", "Review Required", "—None", "Error", "2", "2 weeks ago", "2 weeks ago", DETAILS_CELL],
+  ["206", "Inactive 7d+Inactive 7d+", "Rename a file", "user-b", "—None", "2 weeks ago", "2 weeks ago", "—None", "Approved", "—None", "Expected", "0", "—None", "2 weeks ago", DETAILS_CELL],
 ];
 
 // Adds data-testid attributes to the grid, so tests can find cells.
@@ -84,8 +84,7 @@ describe("PullRequestGrid", () => {
 
     fireEvent.click(button);
 
-    const dialog = await screen.findByRole("dialog", { name: "PR #202" });
-    expect(dialog).toHaveTextContent("Update dependency versions");
+    const dialog = await screen.findByRole("dialog", { name: "PR #202: Update dependency versions" });
     expect(dialog).toHaveTextContent("Changes requested on your PR");
 
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
@@ -97,7 +96,7 @@ describe("PullRequestGrid", () => {
 
     fireEvent.keyDown(screen.getByTestId(agTestIdFor.cell("202", "details")), { key });
 
-    expect(await screen.findByRole("dialog", { name: "PR #202" })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: "PR #202: Update dependency versions" })).toBeInTheDocument();
   });
 
   it("tells a screen reader that the Details button opens a dialog", async () => {
@@ -114,7 +113,7 @@ describe("PullRequestGrid", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: "All (1)" }));
 
-    expect(await screen.findByTestId(agTestIdFor.cell("201", "flags"))).toHaveTextContent("—");
+    expect(await screen.findByTestId(agTestIdFor.cell("201", "flags"))).toHaveTextContent("—None");
   });
 
   it("uses the time and viewer login that arrive with the rows", async () => {
@@ -145,7 +144,7 @@ describe("PullRequestGrid", () => {
       render(<PullRequestGrid rows={rowsWithQuiet} now={NOW} viewerLogin="user-b" />);
       await screen.findByTestId(agTestIdFor.cell("201", "number"));
 
-      expect(screen.getByRole("group", { name: "Show (6 PRs)" })).toBeInTheDocument();
+      expect(screen.getByRole("group", { name: "Show" })).toBeInTheDocument();
       expect(screen.getByRole("radio", { name: "Needs attention (6)" })).toBeChecked();
       expect(screen.getByRole("radio", { name: "All (7)" })).not.toBeChecked();
       expect(shownIds()).not.toContain("207");
@@ -159,7 +158,7 @@ describe("PullRequestGrid", () => {
       fireEvent.click(screen.getByRole("radio", { name: "All (7)" }));
 
       await waitFor(() => expect(shownIds()).toHaveLength(7));
-      expect(screen.getByRole("group", { name: "Show (7 PRs)" })).toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "All (7)" })).toBeChecked();
       expect(shownIds().at(-1)).toBe("207");
     });
 

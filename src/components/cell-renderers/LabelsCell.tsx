@@ -7,7 +7,7 @@ import type { CustomCellRendererProps } from "ag-grid-react";
 import type { PullRequest } from "@/data/pull-request";
 
 import { countVisiblePills } from "./count-visible-pills";
-import { EMPTY } from "./lookups";
+import { EmptyValue } from "./EmptyValue";
 
 const PILL_TEXT_COLOR = "#181D1F";
 const BORDER = "1px solid var(--ag-border-color, #d1d2d2)";
@@ -100,7 +100,7 @@ export function PillSummary({ items }: { items: { name: string; color: string }[
 
 export function LabelsCell({ data }: CustomCellRendererProps<PullRequest>) {
   if (!data) return null;
-  if (data.labels.length === 0) return EMPTY;
+  if (data.labels.length === 0) return <EmptyValue />;
 
   const items = data.labels.map(({ name, color }) => ({ name, color: `#${color}` }));
 
