@@ -70,8 +70,8 @@ export function DetailsPanel({ pr, flagsByNumber, onClose }: Props) {
       className="details-panel"
     >
       <div className="flex items-start justify-between gap-4">
-        <h2 id={headingId} className="text-lg font-semibold">
-          {shown && `PR #${shown.number}`}
+        <h2 id={headingId} className="min-w-0 text-lg font-semibold break-words">
+          {shown && `PR #${shown.number}: ${shown.title}`}
         </h2>
         <button type="button" className="cursor-pointer rounded border border-gray-500 bg-gray-50 px-3 py-1 text-gray-900" onClick={onClose}>
           Close
@@ -79,10 +79,7 @@ export function DetailsPanel({ pr, flagsByNumber, onClose }: Props) {
       </div>
       {shown && (
         <div className="mt-4 space-y-6">
-          <Section title="Title">
-            <p className="break-words">{shown.title}</p>
-            {shown.isDraft && <p>Draft</p>}
-          </Section>
+          {shown.isDraft && <p>Draft</p>}
 
           <Section title="Why it's flagged">
             {flags.length === 0 ? (
@@ -90,12 +87,8 @@ export function DetailsPanel({ pr, flagsByNumber, onClose }: Props) {
             ) : (
               <ul className="space-y-1">
                 {flags.map(({ type, reason }) => (
-                  <li key={type} className="flex flex-wrap items-center gap-2">
-                    <LabelPill
-                      name={FLAG_DISPLAYS[type].label}
-                      color={FLAG_DISPLAYS[type].color}
-                    />
-                    {reason}
+                  <li key={type}>
+                    <LabelPill name={reason} color={FLAG_DISPLAYS[type].color} />
                   </li>
                 ))}
               </ul>

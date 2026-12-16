@@ -51,3 +51,15 @@ test("details dialog opens from the keyboard, has no axe violations, and returns
   await expect(dialog).toBeHidden();
   await expect(detailsButton).toBeFocused();
 });
+
+test("the arrow keys move between the two views", async ({ page }) => {
+  await loadDemo(page);
+
+  const all = page.getByRole("radio", { name: /^All/ });
+  await page.getByRole("radio", { name: /^Needs attention/ }).focus();
+  await page.keyboard.press("ArrowRight");
+
+  await expect(all).toBeFocused();
+  await expect(all).toBeChecked();
+  await expectNoAxeViolations(page);
+});

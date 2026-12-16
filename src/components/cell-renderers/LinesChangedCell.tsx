@@ -4,14 +4,15 @@ import type { CustomCellRendererProps } from "ag-grid-react";
 
 import type { PullRequest } from "@/data/pull-request";
 
-import { ADDITIONS_COLOR, DELETIONS_COLOR, EMPTY } from "./lookups";
+import { EmptyValue } from "./EmptyValue";
+import { ADDITIONS_COLOR, DELETIONS_COLOR } from "./lookups";
 
 export function LinesChangedCell({ data }: CustomCellRendererProps<PullRequest>) {
   if (!data)  return null;
   
   const { additions, deletions } = data;
 
-  if (additions === 0 && deletions === 0) return EMPTY;
+  if (additions === 0 && deletions === 0) return <EmptyValue />;
 
   const spoken = [additions > 0 && `${additions} added`, deletions > 0 && `${deletions} removed`]
     .filter(Boolean)
