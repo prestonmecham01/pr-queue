@@ -63,3 +63,27 @@ test("the arrow keys move between the two views", async ({ page }) => {
   await expect(all).toBeChecked();
   await expectNoAxeViolations(page);
 });
+
+test("the Viewing as select changes the flags from the keyboard and has no axe violations", async ({
+  page,
+}) => {
+  await loadDemo(page);
+
+  const select = page.getByRole("combobox", { name: "Viewing as" });
+  const attention = page.getByRole("radio", { name: /^Needs attention/ });
+  const changesRequestedPills = page.getByRole("gridcell").getByText("Changes Requested, ", { exact: false });
+  await expect(select).toHaveValue("user-002");
+  await expect(changesRequestedPills).toHaveCount(0);
+  const countBefore = await attention.evaluate((el) => el.parentElement?.textContent);
+
+  await select.focus();
+  // Typing picks an option on any platform. On macOS an arrow key opens the
+  // browser's own list, which Playwright cannot drive.
+  await page.keyboard.type("user-030");
+
+  await expect(select).toHaveValue("user-030");
+  await expect(select).toBeFocused();
+  await expect(changesRequestedPills.first()).toBeVisible();
+  expect(await attention.evaluate((el) => el.parentElement?.textContent)).not.toBe(countBefore);
+  await expectNoAxeViolations(page);
+});

@@ -28,7 +28,7 @@ Client-side PR triage dashboard that ranks pull requests by what needs attention
 - "Review requested of you" only matches requests sent to you directly, not to a team you're on.
 - In the demo, "now" is the date the data was captured. The page shows that date after the demo loads.
 - "Needs attention" covers most of the demo table because the 7-day inactivity threshold is a placeholder.
-- The demo user has no "changes requested" flags until a user switcher exists.
+- The demo starts as user-002, who has no "changes requested" flags. Use the "Viewing as" menu to switch to user-030 to see them.
 
 ## Accessibility
 

@@ -167,3 +167,26 @@ describe("getFlags", () => {
     expect(pr).toEqual(before);
   });
 });
+
+describe("getFlags for the demo viewers", () => {
+  const prs = [
+    makePr({ number: 1, author: "user-030", reviewDecision: "CHANGES_REQUESTED" }),
+    makePr({ number: 2, author: "user-025", reviewDecision: "CHANGES_REQUESTED" }),
+    makePr({ number: 3, requestedReviewers: [{ kind: "User", name: "user-002" }] }),
+  ];
+
+  const flagTypesFor = (login: string) =>
+    prs.map((pr) => getFlags(pr, now, FLAG_CONFIG, login).map(({ type }) => type));
+
+  it("flags a review request only for user-002", () => {
+    expect(flagTypesFor("user-002")).toEqual([[], [], ["reviewRequested"]]);
+  });
+
+  it("flags changes requested on user-030's own PR only for user-030", () => {
+    expect(flagTypesFor("user-030")).toEqual([["changesRequested"], [], []]);
+  });
+
+  it("flags changes requested on user-025's own PR only for user-025", () => {
+    expect(flagTypesFor("user-025")).toEqual([[], ["changesRequested"], []]);
+  });
+});
