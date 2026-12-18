@@ -3,7 +3,9 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 
 import { PullRequestGrid } from "@/components/PullRequestGrid";
 import { createSourceController, type SourceState } from "@/data/source-controller";
+import { ViewerSelect } from "@/components/ViewerSelect";
 
+import { DEMO_VIEWERS } from "./demo-viewers";
 import { LandingNote } from "./landing-note";
 
 const BUTTON = "cursor-pointer rounded border border-gray-500 bg-gray-50 text-gray-900 px-4 py-2 aria-disabled:cursor-not-allowed aria-disabled:bg-gray-300";
@@ -25,7 +27,10 @@ function statusMessage(
 export default function PullRequestsLoader() {
   const [controller] = useState(() => createSourceController());
   const state = useSyncExternalStore(controller.subscribe, controller.getState);
-  const { rows, loading, error, progress, source, canLoadDemo, now, viewerLogin } = state;
+  const { rows, loading, error, progress, source, canLoadDemo, now } = state;
+  const [pickedViewer, setPickedViewer] = useState<string | null>(null);
+  const viewerLogin = pickedViewer ?? state.viewerLogin;
+  const showViewerSelect = source?.kind === "demo" && !loading && !error && rows.length > 0;
   // Known gap: this is never cleared. If a second load can happen (live repo
   // loading), the old "Showing N PRs" text would hide the new "Loaded" message.
   // Clear it when `rows` changes.  Need to update this once live loading is added in ticket #75
@@ -60,6 +65,11 @@ export default function PullRequestsLoader() {
         now={now}
         viewerLogin={viewerLogin}
         onVisibleCountChange={announceCount}
+        viewerControl={
+          showViewerSelect && (
+            <ViewerSelect viewers={DEMO_VIEWERS} value={viewerLogin} onChange={setPickedViewer} />
+          )
+        }
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <button

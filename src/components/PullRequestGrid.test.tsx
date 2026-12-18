@@ -126,6 +126,36 @@ describe("PullRequestGrid", () => {
     expect(cell).toHaveTextContent("Changes Requested, CI Failing, Inactive 7d+");
   });
 
+  it("redraws the Flags cells when only the viewer changes", async () => {
+    const { rerender } = render(<PullRequestGrid rows={gridRows} now={NOW} viewerLogin="user-b" />);
+    const before = await screen.findByTestId(agTestIdFor.cell("202", "flags"));
+    expect(before).toHaveTextContent("Changes Requested, CI Failing, Inactive 7d+");
+
+    rerender(<PullRequestGrid rows={gridRows} now={NOW} viewerLogin="user-a" />);
+
+    const flagsCell = () => screen.getByTestId(agTestIdFor.cell("202", "flags"));
+    await waitFor(() => expect(flagsCell()).not.toHaveTextContent("Changes Requested"));
+    expect(flagsCell()).toHaveTextContent("CI Failing, Inactive 7d+");
+  });
+
+  it("re-sorts by priority when the viewer changes", async () => {
+    const rows = gridRows.map((row) =>
+      row.number === 206 ? { ...row, requestedReviewers: [{ kind: "User" as const, name: "user-x" }] } : row,
+    );
+    const firstRowId = () =>
+      screen
+        .getAllByRole("row")
+        .find((row) => row.getAttribute("row-index") === "0" && row.getAttribute("row-id"))
+        ?.getAttribute("row-id");
+    const { rerender } = render(<PullRequestGrid rows={rows} now={NOW} viewerLogin="user-b" />);
+    await screen.findByTestId(agTestIdFor.cell("201", "number"));
+    expect(firstRowId()).toBe("202");
+
+    rerender(<PullRequestGrid rows={rows} now={NOW} viewerLogin="user-x" />);
+
+    await waitFor(() => expect(firstRowId()).toBe("206"));
+  });
+
   describe("Needs attention view", () => {
     const quiet = { ...gridRows[0], number: 207, updatedAt: NOW.toISOString() };
     const rowsWithQuiet = [...gridRows, quiet];

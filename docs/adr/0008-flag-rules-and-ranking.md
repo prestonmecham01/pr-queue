@@ -46,7 +46,7 @@ Ranking uses a separate pure function:
 
 ## What I would change
 - A "ready to merge" flag for the viewer's own PRs is a backlog card. It only fires where GitHub reports a review decision, so it depends on the repository's review settings. (Ticket #81)
-- `changesRequested` never fires for the demo user. A demo user switcher is a backlog card.
+- `changesRequested` never fires for the default demo user (user-002). The demo now has a "Viewing as" menu, so it can be seen as user-030.
 - The priority order is a judgment, not a measurement.
 - The 7-day inactive threshold is a placeholder. At 7 days, 1,212 of the 1,269 demo PRs are inactive, so Needs attention is close to the whole table. An external threshold input is planned for Sprint 4, and Saved Views will keep the user's choice.
 - A flag filter (choose which flags to show) is a future task.

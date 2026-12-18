@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { agTestIdFor, setupAgTestIds } from "ag-grid-community";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { gridRows } from "@/components/pull-request-rows.fixture";
 import { getPullRequests } from "@/data/get-pull-requests";
@@ -16,6 +17,8 @@ vi.mock("@/mocks/demo-worker", () => ({
 const load = vi.mocked(getPullRequests);
 const loaded = { pullRequests: gridRows, totalCount: gridRows.length, viewerLogin: "user-a" };
 const metadata = { source: "example/repo", capturedAt: "2026-12-01T23:00:00Z" };
+
+beforeAll(() => setupAgTestIds());
 
 beforeEach(() => {
   load.mockReset();
@@ -89,6 +92,63 @@ describe("PullRequestsLoader", () => {
 
     expect(await screen.findByText("Showing 7 PRs")).toHaveClass("sr-only");
     expect(screen.getByText(loadedText)).not.toHaveClass("sr-only");
+  });
+
+  describe("viewer select", () => {
+    const ownChangesRequested = {
+      ...gridRows[0],
+      number: 301,
+      author: "user-030",
+      updatedAt: demoMetadata.capturedAt,
+      ciState: "SUCCESS" as const,
+      reviewDecision: "CHANGES_REQUESTED" as const,
+      requestedReviewers: [],
+    };
+
+    async function loadDemoAs(viewerLogin: string) {
+      load.mockResolvedValue({ ...loaded, pullRequests: [ownChangesRequested], viewerLogin });
+      render(<PullRequestsLoader />);
+      fireEvent.click(demoButton());
+      await screen.findByText("Loaded 1 pull requests from rails/rails (demo)");
+    }
+
+    it("is not shown before demo data is loaded", () => {
+      render(<PullRequestsLoader />);
+
+      expect(screen.queryByRole("combobox", { name: "Viewing as" })).not.toBeInTheDocument();
+    });
+
+    it("is named by its label and starts on the viewer the data layer returned", async () => {
+      await loadDemoAs("user-002");
+
+      const select = screen.getByRole("combobox", { name: "Viewing as" });
+      expect(select).toHaveValue("user-002");
+      expect(screen.getByRole("option", { name: "user-030 (most changes requested)" })).toBeInTheDocument();
+      expect(screen.getByRole("option", { name: "user-002 (most review requests)" })).toBeInTheDocument();
+      expect(screen.getByRole("option", { name: "user-025 (most authored PRs)" })).toBeInTheDocument();
+    });
+
+    it("updates the flags, the count and the live region once when the viewer changes", async () => {
+      await loadDemoAs("user-002");
+      expect(await screen.findByText("Nothing needs attention")).toBeInTheDocument();
+      const announced: string[] = [];
+      const status = screen.getByRole("status");
+      const observer = new MutationObserver(() => announced.push(status.textContent ?? ""));
+      observer.observe(status, { childList: true, characterData: true, subtree: true });
+
+      fireEvent.change(screen.getByRole("combobox", { name: "Viewing as" }), {
+        target: { value: "user-030" },
+      });
+
+      expect(await screen.findByRole("radio", { name: "Needs attention (1)" })).toBeChecked();
+      expect(await screen.findByTestId(agTestIdFor.cell("301", "flags"))).toHaveTextContent(
+        "Changes Requested",
+      );
+      expect(screen.queryByText("Nothing needs attention")).not.toBeInTheDocument();
+      await waitFor(() => expect(status).toHaveTextContent("Showing 1 PRs"));
+      observer.disconnect();
+      expect(announced.filter((text) => text === "Showing 1 PRs")).toHaveLength(1);
+    });
   });
 
   it("enables the demo button again after a failed load", async () => {

@@ -4,6 +4,7 @@ import {
   ClientSideRowModelModule,
   enableDevValidations,
   ExternalFilterModule,
+  RenderApiModule,
   type CellKeyDownEvent,
   type ColDef,
   type GetRowIdParams,
@@ -42,7 +43,8 @@ const GRID_BORDER_WIDTH = 1;
 const PILL_COLUMN_MIN_WIDTH = 110;
 const DATE_COLUMN_WIDTH = 130;
 
-const modules = [ClientSideRowModelModule, ExternalFilterModule];
+// RenderApiModule is for api.refreshCells.
+const modules = [ClientSideRowModelModule, ExternalFilterModule, RenderApiModule];
 
 const defaultColDef: ColDef<PullRequest> = {
   cellDataType: false,   // Plain text in every cell. Without this, AG Grid infers a type per column and shows booleans such as isDraft as checkboxes.
@@ -127,6 +129,7 @@ type Props = {
   viewerLogin: string;
   // Called when the number of visible rows changes, not on the first render.
   onVisibleCountChange?: (count: number) => void;
+  viewerControl?: ReactNode;
   actions?: ReactNode;
 };
 
@@ -135,8 +138,10 @@ export function PullRequestGrid({
   now,
   viewerLogin,
   onVisibleCountChange,
+  viewerControl,
   actions,
 }: Props) {
+  const gridRef = useRef<AgGridReact<PullRequest>>(null);
   const [view, setView] = useState<View>("attention");
   const prefersReducedMotion = usePrefersReducedMotion();
 
@@ -195,6 +200,18 @@ export function PullRequestGrid({
   const doesExternalFilterPass = (node: IRowNode<PullRequest>) =>
     node.data !== undefined && hasFlags(flagsByNumber.get(node.data.number));
 
+  // Changing the context does not refresh the grid. The filter and the sort re-run
+  // because the filter callbacks above are new functions on each render. The Flags
+  // cells are redrawn here, because their value comes from the context.
+  const previousViewer = useRef(viewerLogin);
+  useEffect(() => {
+    if (previousViewer.current === viewerLogin) return;
+    previousViewer.current = viewerLogin;
+    const api = gridRef.current?.api;
+    if (!api) return;
+    api.refreshCells({ columns: ["flags"], force: true, suppressFlash: true });
+  }, [viewerLogin]);
+
   const previous = useRef({ rows, count: visibleCount });
 
   useEffect(() => {
@@ -207,12 +224,15 @@ export function PullRequestGrid({
   return (
     <AgGridProvider modules={modules}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <AttentionToggle
-          view={view}
-          onChange={setView}
-          attentionCount={attentionCount}
-          allCount={rows.length}
-        />
+        <div className="flex flex-wrap items-end gap-3">
+          <AttentionToggle
+            view={view}
+            onChange={setView}
+            attentionCount={attentionCount}
+            allCount={rows.length}
+          />
+          {viewerControl}
+        </div>
         {actions}
       </div>
       {view === "attention" && rows.length > 0 && attentionCount === 0 && (
@@ -227,6 +247,7 @@ export function PullRequestGrid({
           style={{ right: DETAILS_COLUMN_WIDTH + GRID_BORDER_WIDTH }}
         />
         <AgGridReact<PullRequest>
+          ref={gridRef}
           onCellKeyDown={openOnActivationKey}
           onBodyScroll={updateScrollHint}
           onGridSizeChanged={updateScrollHint}
