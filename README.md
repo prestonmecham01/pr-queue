@@ -9,7 +9,7 @@ Client-side PR triage dashboard that ranks pull requests by what needs attention
 ## What it does now
 
 - Loads a pseudonymized snapshot of open pull requests from `rails/rails`, with no login.
-- Flags pull requests with four rules: review requested of you, changes requested on your PR, CI failing, and no activity for 7 or more days.
+- Flags pull requests with five rules: ready to merge (your own PR), review requested of you, changes requested on your PR, CI failing, and no activity for 7 or more days.
 - Shows "Needs attention" (flagged PRs) by default, with a toggle to "All".
 - Ranks by priority: the rules in the order above, then more flags, then oldest update.
 - The Flags column header cycles priority order, reversed, and original order.
@@ -29,10 +29,14 @@ Client-side PR triage dashboard that ranks pull requests by what needs attention
 - In the demo, "now" is the date the data was captured. The page shows that date after the demo loads.
 - "Needs attention" covers most of the demo table because the 7-day inactivity threshold is a placeholder.
 - The demo starts as user-002, who has no "changes requested" flags. Use the "Viewing as" menu to switch to user-030 to see them.
+- The demo data has no approved pull requests, so "Ready to Merge" does not appear while "Approved" is required. Turning that off in `FLAG_CONFIG` shows it; there is no menu for it yet.
+- GitHub's review decision is empty on repositories that don't require reviews, so "Ready to Merge" won't appear there while "Approved" is required.
+- "No change requests" relies on GitHub's review decision only, so a change request can be missed when that is empty.
+- PRs with no CI configured count as passing.
 
 ## Accessibility
 
-The grid and side panel were reviewed against WCAG 2.2 AA by reading the code. No high level violations were found. The rest are not yet all fixed or manually verified. No conformance claim is made. This is a sample project.
+The grid and side panel were reviewed against WCAG 2.2 AA by reading the code. Findings are not yet all fixed or manually verified. No conformance claim is made. This is a sample project.
 
 ## Tech
 

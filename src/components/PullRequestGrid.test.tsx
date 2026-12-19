@@ -35,7 +35,7 @@ const expectedRows = [
   ["203", "Inactive 7d+Inactive 7d+", "WIP: new settings page", "user-c", "Draft", "3 weeks ago", "2 weeks ago", "+640−80640 added, 80 removed", "Review Required", "—None", "Pending", "0", "—None", "2 weeks ago", DETAILS_CELL],
   ["204", "Inactive 7d+Inactive 7d+", "Fix typo in README", "user-a", "—None", "2 weeks ago", "2 weeks ago", "+1−11 added, 1 removed", "—None", "—None", "No CI", "0", "—None", "—None", DETAILS_CELL],
   ["205", "CI Failing+1CI Failing, Inactive 7d+", "Remove unused helper", "—None", "—None", "2 weeks ago", "2 weeks ago", "−4545 removed", "Review Required", "—None", "Error", "2", "2 weeks ago", "2 weeks ago", DETAILS_CELL],
-  ["206", "Inactive 7d+Inactive 7d+", "Rename a file", "user-b", "—None", "2 weeks ago", "2 weeks ago", "—None", "Approved", "—None", "Expected", "0", "—None", "2 weeks ago", DETAILS_CELL],
+  ["206", "Ready to Merge+1Ready to Merge, Inactive 7d+", "Rename a file", "user-b", "—None", "2 weeks ago", "2 weeks ago", "—None", "Approved", "—None", "Expected", "0", "—None", "2 weeks ago", DETAILS_CELL],
 ];
 
 // Adds data-testid attributes to the grid, so tests can find cells.
@@ -140,7 +140,7 @@ describe("PullRequestGrid", () => {
 
   it("re-sorts by priority when the viewer changes", async () => {
     const rows = gridRows.map((row) =>
-      row.number === 206 ? { ...row, requestedReviewers: [{ kind: "User" as const, name: "user-x" }] } : row,
+      row.number === 204 ? { ...row, requestedReviewers: [{ kind: "User" as const, name: "user-x" }] } : row,
     );
     const firstRowId = () =>
       screen
@@ -149,11 +149,11 @@ describe("PullRequestGrid", () => {
         ?.getAttribute("row-id");
     const { rerender } = render(<PullRequestGrid rows={rows} now={NOW} viewerLogin="user-b" />);
     await screen.findByTestId(agTestIdFor.cell("201", "number"));
-    expect(firstRowId()).toBe("202");
+    expect(firstRowId()).toBe("206");
 
     rerender(<PullRequestGrid rows={rows} now={NOW} viewerLogin="user-x" />);
 
-    await waitFor(() => expect(firstRowId()).toBe("206"));
+    await waitFor(() => expect(firstRowId()).toBe("204"));
   });
 
   describe("Needs attention view", () => {
@@ -201,8 +201,8 @@ describe("PullRequestGrid", () => {
         "aria-sort",
         "ascending",
       );
-      // 202 has the most urgent flag (changes requested). 205 has CI failing.
-      expect(shownIds().slice(0, 2)).toEqual(["202", "205"]);
+      // 206 is ready to merge. 202 has changes requested. 205 has CI failing.
+      expect(shownIds().slice(0, 3)).toEqual(["206", "202", "205"]);
       expect(rows.map(({ number }) => number)).toEqual([201, 202, 203, 204, 205, 206, 207]);
     });
 
