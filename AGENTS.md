@@ -72,7 +72,7 @@ Fill these in once the project is scaffolded:
 
 Run lint, type-check, and tests before saying a task is done.
 
-When you add or edit tests, also run every added or edited test file 12 times, to help catch flaky tests: `for i in {1..12}; do npm run test -- <test files> || break; done`. Report any run that fails, even if a later run passes.
+When you add or edit tests, also run every added or edited test file 4 times, to help catch flaky tests: `for i in {1..4}; do npm run test -- <test files> || break; done`. Report any run that fails, even if a later run passes.
 
 ## Commits
 

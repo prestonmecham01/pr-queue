@@ -30,9 +30,10 @@ export function getFlagDisplays(
   config: typeof FLAG_CONFIG,
 ): Record<FlagType, { label: string; color: string }> {
   return {
+    readyToMerge: { label: "Ready to Merge", color: "#1A7F37" },
     ciFailing: { label: "CI Failing", color: "#CF222E" },
     changesRequested: { label: "Changes Requested", color: "#0969DA" },
-    reviewRequested: { label: "Review Requested", color: "#1A7F37" },
+    reviewRequested: { label: "Review Requested", color: "#8250DF" },
     inactive: { label: `Inactive ${config.inactiveDays}d+`, color: "#9A6700" },
   };
 }

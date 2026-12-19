@@ -33,6 +33,25 @@ describe("rankPullRequests", () => {
     expect(ids(rankPullRequests(items))).toEqual(["one-high", "many-low"]);
   });
 
+  it("ranks ready-to-merge ahead of a PR that only has a review request", () => {
+    const items = [
+      item("review", ["reviewRequested"], "2026-11-01T00:00:00Z"),
+      item("ready", ["readyToMerge"]),
+    ];
+
+    expect(ids(rankPullRequests(items))).toEqual(["ready", "review"]);
+  });
+
+  it("orders ready-to-merge PRs by flag count, ahead of other combinations", () => {
+    const items = [
+      item("others", ["reviewRequested", "changesRequested", "ciFailing", "inactive"]),
+      item("ready", ["readyToMerge"]),
+      item("ready-inactive", ["readyToMerge", "inactive"]),
+    ];
+
+    expect(ids(rankPullRequests(items))).toEqual(["ready-inactive", "ready", "others"]);
+  });
+
   it("puts the PR with more flags first when the best flag ties", () => {
     const items = [
       item("one", ["ciFailing"]),

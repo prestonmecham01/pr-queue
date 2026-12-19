@@ -39,4 +39,12 @@ Decisions and numbers must be the author's own and verified.
 
 | # | Decision | Status |
 |---|----------|--------|
-| | | |
+| [0001](0001-ci-parallel-jobs-and-triggers.md) | CI runs parallel check jobs; triggers limited to PRs and main | Accepted |
+| [0002](0002-vercel-hosting.md) | Host the static export on Vercel | Accepted |
+| [0003](0003-pat-auth.md) | Fine-grained read-only PAT held in memory for GitHub auth | Accepted |
+| [0004](0004-ai-assisted-coding.md) | AI-Assisted Coding Disclosure | Accepted |
+| [0005](0005-demo-repo.md) | Demo data source: rails/rails, full capture at 25 per page | Accepted |
+| [0006](0006-timestamp-handling.md) | Handling timestamps across the application | Accepted |
+| [0007](0007-last-updated-at-inactive.md) | Using updatedAt for the inactive flag | Accepted |
+| [0008](0008-flag-rules-and-ranking.md) | How flag rules and rankings are determined | Accepted |
+| [0009](0009-msw-vs-fallback.md) | MSW setup vs not using a fallback | Accepted |
