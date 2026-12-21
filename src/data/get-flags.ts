@@ -9,6 +9,7 @@ export const FLAG_CONFIG = {
     requireNoChangeRequests: true,
   },
 };
+export type ReadyToMergeCriteria = typeof FLAG_CONFIG.readyToMerge;
 export type FlagType =
   | "readyToMerge"
   | "reviewRequested"
@@ -38,7 +39,7 @@ function isCiFailing({ ciState }: PullRequest): boolean {
 
 function meetsReadyCriteria(
   pr: PullRequest,
-  criteria: typeof FLAG_CONFIG.readyToMerge,
+  criteria: ReadyToMergeCriteria,
 ): boolean {
   const checks = [
     { enabled: criteria.requireApproved, holds: pr.reviewDecision === "APPROVED" },

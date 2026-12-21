@@ -31,6 +31,7 @@ import { EMPTY } from "./cell-renderers/lookups";
 import { ReviewDecisionCell } from "./cell-renderers/ReviewDecisionCell";
 import { DetailsPanel } from "./details-panel/DetailsPanel";
 import { GridScrollbar } from "./GridScrollbar";
+import { ReadyCriteriaControl } from "./ReadyCriteriaControl";
 import { hasMoreToScrollRight } from "./scroll-hint";
 import { usePrefersReducedMotion } from "./use-prefers-reduced-motion";
 
@@ -128,7 +129,9 @@ type Props = {
   now: Date;
   viewerLogin: string;
   // Called when the number of visible rows changes, not on the first render.
-  onVisibleCountChange?: (count: number) => void;
+  // Also called on every criteria change, even if the number stays the same.
+  // Only then is readyCount passed.
+  onVisibleCountChange?: (count: number, readyCount?: number) => void;
   viewerControl?: ReactNode;
   actions?: ReactNode;
 };
@@ -143,14 +146,22 @@ export function PullRequestGrid({
 }: Props) {
   const gridRef = useRef<AgGridReact<PullRequest>>(null);
   const [view, setView] = useState<View>("attention");
+  const [readyCriteria, setReadyCriteria] = useState(FLAG_CONFIG.readyToMerge);
   const prefersReducedMotion = usePrefersReducedMotion();
 
-  const flagsByNumber = useMemo(
-    () => new Map(rows.map((row) => [row.number, getFlags(row, now, FLAG_CONFIG, viewerLogin)])),
-    [rows, now, viewerLogin],
-  );
+  const flagsByNumber = useMemo(() => {
+    const config = { ...FLAG_CONFIG, readyToMerge: readyCriteria };
+    return new Map(rows.map((row) => [row.number, getFlags(row, now, config, viewerLogin)]));
+  }, [rows, now, viewerLogin, readyCriteria]);
   const attentionCount = useMemo(
     () => [...flagsByNumber.values()].filter(hasFlags).length,
+    [flagsByNumber],
+  );
+  const readyCount = useMemo(
+    () =>
+      [...flagsByNumber.values()].filter((flags) =>
+        flags.some(({ type }) => type === "readyToMerge"),
+      ).length,
     [flagsByNumber],
   );
   const visibleCount = view === "attention" ? attentionCount : rows.length;
@@ -203,33 +214,39 @@ export function PullRequestGrid({
   // Changing the context does not refresh the grid. The filter and the sort re-run
   // because the filter callbacks above are new functions on each render. The Flags
   // cells are redrawn here, because their value comes from the context.
-  const previousViewer = useRef(viewerLogin);
+  const previousFlags = useRef(flagsByNumber);
   useEffect(() => {
-    if (previousViewer.current === viewerLogin) return;
-    previousViewer.current = viewerLogin;
+    if (previousFlags.current === flagsByNumber) return;
+    previousFlags.current = flagsByNumber;
     const api = gridRef.current?.api;
     if (!api) return;
     api.refreshCells({ columns: ["flags"], force: true, suppressFlash: true });
-  }, [viewerLogin]);
+  }, [flagsByNumber]);
 
-  const previous = useRef({ rows, count: visibleCount });
+  const previous = useRef({ rows, count: visibleCount, criteria: readyCriteria });
 
   useEffect(() => {
-    const { rows: previousRows, count: previousCount } = previous.current;
-    previous.current = { rows, count: visibleCount };
-    if (previousRows !== rows || previousCount === visibleCount) return;
-    onVisibleCountChange?.(visibleCount);
-  }, [rows, visibleCount, onVisibleCountChange]);
+    const before = previous.current;
+    previous.current = { rows, count: visibleCount, criteria: readyCriteria };
+    if (before.rows !== rows || rows.length === 0) return;
+    if (before.criteria !== readyCriteria) onVisibleCountChange?.(visibleCount, readyCount);
+    else if (before.count !== visibleCount) onVisibleCountChange?.(visibleCount);
+  }, [rows, visibleCount, readyCriteria, readyCount, onVisibleCountChange]);
 
   return (
     <AgGridProvider modules={modules}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="relative flex flex-wrap items-end gap-3">
           <AttentionToggle
             view={view}
             onChange={setView}
             attentionCount={attentionCount}
             allCount={rows.length}
+          />
+          <ReadyCriteriaControl
+            criteria={readyCriteria}
+            onChange={setReadyCriteria}
+            readyCount={readyCount}
           />
           {viewerControl}
         </div>

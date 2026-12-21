@@ -266,5 +266,69 @@ describe("PullRequestGrid", () => {
       );
       expect(onVisibleCountChange).toHaveBeenCalledTimes(1);
     });
+
+    describe("ready to merge criteria", () => {
+      // Its only possible flag is ready to merge, once Approved is off.
+      const unapproved = { ...quiet, number: 208, author: "user-b", reviewDecision: null };
+      const rowsWithUnapproved = [...rowsWithQuiet, unapproved];
+      const approved = () => screen.getByRole("checkbox", { name: "Approved" });
+
+      async function renderWithPanelOpen(onVisibleCountChange?: () => void) {
+        render(
+          <PullRequestGrid
+            rows={rowsWithUnapproved}
+            now={NOW}
+            viewerLogin="user-b"
+            onVisibleCountChange={onVisibleCountChange}
+          />,
+        );
+        await screen.findByTestId(agTestIdFor.cell("201", "number"));
+        fireEvent.click(screen.getByRole("button", { name: "Merge Criteria" }));
+      }
+
+      it("updates the flags, the filter, the sort and the counts", async () => {
+        await renderWithPanelOpen();
+        expect(shownIds()).not.toContain("208");
+        expect(screen.getByText("Ready to merge: 1")).toBeVisible();
+
+        fireEvent.click(approved());
+
+        await waitFor(() => expect(shownIds().slice(0, 3)).toEqual(["206", "208", "202"]));
+        expect(screen.getByRole("radio", { name: "Needs attention (7)" })).toBeChecked();
+        expect(screen.getByText("Ready to merge: 2")).toBeVisible();
+        expect(screen.getByTestId(agTestIdFor.cell("208", "flags"))).toHaveTextContent(
+          "Ready to Merge",
+        );
+
+        fireEvent.click(approved());
+
+        await waitFor(() => expect(shownIds()).not.toContain("208"));
+        expect(screen.getByRole("radio", { name: "Needs attention (6)" })).toBeChecked();
+      });
+
+      it("redraws and re-sorts rows that are already shown in the All view", async () => {
+        await renderWithPanelOpen();
+        fireEvent.click(screen.getByRole("radio", { name: "All (8)" }));
+        await waitFor(() => expect(shownIds()).toHaveLength(8));
+        const flagsCell = () => screen.getByTestId(agTestIdFor.cell("208", "flags"));
+        expect(flagsCell()).not.toHaveTextContent("Ready to Merge");
+
+        fireEvent.click(approved());
+
+        await waitFor(() => expect(flagsCell()).toHaveTextContent("Ready to Merge"));
+        await waitFor(() => expect(shownIds().slice(0, 2)).toEqual(["206", "208"]));
+      });
+
+      it("reports each criteria change once, even when the visible count stays the same", async () => {
+        const onVisibleCountChange = vi.fn();
+        await renderWithPanelOpen(onVisibleCountChange);
+
+        fireEvent.click(approved());
+        expect(onVisibleCountChange.mock.calls).toEqual([[7, 2]]);
+
+        fireEvent.click(screen.getByRole("checkbox", { name: "Not a draft" }));
+        expect(onVisibleCountChange.mock.calls).toEqual([[7, 2], [7, 2]]);
+      });
+    });
   });
 });

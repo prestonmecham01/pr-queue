@@ -90,7 +90,8 @@ describe("PullRequestsLoader", () => {
 
     fireEvent.click(screen.getByRole("radio", { name: /^All/ }));
 
-    expect(await screen.findByText("Showing 7 PRs")).toHaveClass("sr-only");
+    await screen.findByText("Showing 7 PRs");
+    expect(screen.getByRole("status")).toHaveClass("sr-only");
     expect(screen.getByText(loadedText)).not.toHaveClass("sr-only");
   });
 
@@ -148,6 +149,49 @@ describe("PullRequestsLoader", () => {
       await waitFor(() => expect(status).toHaveTextContent("Showing 1 PRs"));
       observer.disconnect();
       expect(announced.filter((text) => text === "Showing 1 PRs")).toHaveLength(1);
+    });
+  });
+
+  describe("ready to merge criteria", () => {
+    const toggleCriterion = (name: string) =>
+      fireEvent.click(screen.getByRole("checkbox", { name }));
+    const openCriteria = () =>
+      fireEvent.click(screen.getByRole("button", { name: "Merge Criteria" }));
+
+    it("announces each change once, even when the message repeats", async () => {
+      load.mockResolvedValue({ ...loaded, viewerLogin: "user-b" });
+      render(<PullRequestsLoader />);
+      fireEvent.click(demoButton());
+      await screen.findByText("Loaded 6 pull requests from rails/rails (demo)");
+      openCriteria();
+      const announced: string[] = [];
+      const status = screen.getByRole("status");
+      const observer = new MutationObserver(() => announced.push(status.textContent ?? ""));
+      observer.observe(status, { childList: true, characterData: true, subtree: true });
+      const message = "1 ready to merge. Showing 6 PRs";
+
+      toggleCriterion("Approved");
+      await waitFor(() => expect(announced).toEqual([message]));
+
+      toggleCriterion("Not a draft");
+      await waitFor(() => expect(announced).toEqual([message, message]));
+      observer.disconnect();
+    });
+
+    it("announces nothing before data is loaded, so the loaded message still shows", async () => {
+      load.mockResolvedValue(loaded);
+      render(<PullRequestsLoader />);
+      openCriteria();
+
+      toggleCriterion("Approved");
+      expect(screen.getByRole("status")).toHaveTextContent("0 pull requests loaded");
+
+      fireEvent.click(demoButton());
+      await waitFor(() =>
+        expect(screen.getByRole("status")).toHaveTextContent(
+          "Loaded 6 pull requests from rails/rails (demo)",
+        ),
+      );
     });
   });
 
