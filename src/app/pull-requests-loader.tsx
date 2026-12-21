@@ -8,10 +8,12 @@ import { ViewerSelect } from "@/components/ViewerSelect";
 import { DEMO_VIEWERS } from "./demo-viewers";
 import { LandingNote } from "./landing-note";
 
+const countFormat = new Intl.NumberFormat("en");
+
 const BUTTON = "cursor-pointer rounded border border-gray-500 bg-gray-50 text-gray-900 px-4 py-2 aria-disabled:cursor-not-allowed aria-disabled:bg-gray-300";
 
-// Highest priority first. "Showing" comes from the grid's toggle, so it
-// replaces the "Loaded" message once the visible count changes.
+// Highest priority first. "Showing" comes from the grid's toggle and criteria, so
+// it replaces the "Loaded" message once either one changes.
 function statusMessage(
   { loading, error, rows, loadedLabel }: SourceState,
   showing: string,
@@ -34,10 +36,14 @@ export default function PullRequestsLoader() {
   // Known gap: this is never cleared. If a second load can happen (live repo
   // loading), the old "Showing N PRs" text would hide the new "Loaded" message.
   // Clear it when `rows` changes.  Need to update this once live loading is added in ticket #75
-  const [showing, setShowing] = useState("");
-  const announceCount = useCallback((n: number) => setShowing(`Showing ${n} PRs`), []);
+  const [showing, setShowing] = useState({ id: 0, text: "" });
+  const announceCount = useCallback((count: number, readyCount?: number) => {
+    const ready = readyCount === undefined ? "" : `${countFormat.format(readyCount)} ready to merge. `;
+    const text = `${ready}Showing ${countFormat.format(count)} PRs`;
+    setShowing(({ id }) => ({ id: id + 1, text }));
+  }, []);
 
-  const message = statusMessage(state, showing);
+  const message = statusMessage(state, showing.text);
 
   function loadDemo() {
     if (canLoadDemo) void controller.setSource({ kind: "demo" });
@@ -49,10 +55,12 @@ export default function PullRequestsLoader() {
         {loading && (
           <span aria-hidden="true" className="size-4 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" />
         )}
-        <p role="status" className={message === showing ? "sr-only" : undefined}>
-          {message}
+        <p role="status" className={message === showing.text ? "sr-only" : undefined}>
+          {/* The new key replaces the element, so a repeated message is still a change
+              that a screen reader can announce. */}
+          <span key={showing.id}>{message}</span>
         </p>
-        {message === showing && <p>{statusMessage(state, "")}</p>}
+        {message === showing.text && <p>{statusMessage(state, "")}</p>}
         {progress && progress.totalPages > 0 && (
           <label className="flex items-center gap-2">
             Loading page {progress.page} of {progress.totalPages}

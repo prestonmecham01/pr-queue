@@ -29,8 +29,8 @@ Client-side PR triage dashboard that ranks pull requests by what needs attention
 - In the demo, "now" is the date the data was captured. The page shows that date after the demo loads.
 - "Needs attention" covers most of the demo table because the 7-day inactivity threshold is a placeholder.
 - The demo starts as user-002, who has no "changes requested" flags. Use the "Viewing as" menu to switch to user-030 to see them.
-- The demo data has no approved pull requests, so "Ready to Merge" does not appear while "Approved" is required. Turning that off in `FLAG_CONFIG` shows it; there is no menu for it yet.
-- GitHub's review decision is empty on repositories that don't require reviews, so "Ready to Merge" won't appear there while "Approved" is required.
+- The demo data has no approved pull requests, so "Ready to Merge" does not appear at first. Open "Merge Criteria" and turn off "Approved" to see it.
+- GitHub's review decision can be empty on repositories that don't require reviews, so "Ready to Merge" may not appear there while "Approved" is required.
 - "No change requests" relies on GitHub's review decision only, so a change request can be missed when that is empty.
 - PRs with no CI configured count as passing.
 

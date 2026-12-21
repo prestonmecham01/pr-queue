@@ -87,3 +87,43 @@ test("the Viewing as select changes the flags from the keyboard and has no axe v
   expect(await attention.evaluate((el) => el.parentElement?.textContent)).not.toBe(countBefore);
   await expectNoAxeViolations(page);
 });
+
+test("the ready to merge criteria work from the keyboard and have no axe violations", async ({
+  page,
+}) => {
+  await loadDemo(page);
+
+  const button = page.getByRole("button", { name: "Merge Criteria" });
+  const criteria = page.getByRole("group", { name: "Ready to merge requires" });
+  const approved = criteria.getByRole("checkbox", { name: "Approved" });
+  const grid = page.locator(".grid-scroll-area");
+  const readyPills = page.getByRole("gridcell").getByText("Ready to Merge, ", { exact: false });
+  await expect(readyPills).toHaveCount(0);
+  const gridBefore = await grid.boundingBox();
+
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Tab");
+  await expect(approved).toBeFocused();
+  await page.keyboard.press("Space");
+
+  await expect(approved).not.toBeChecked();
+  await expect(readyPills.first()).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("3 ready to merge. Showing 1,219 PRs");
+  expect(await grid.boundingBox()).toEqual(gridBefore);
+  await expectNoAxeViolations(page);
+
+  for (const name of ["CI not failing", "Not a draft", "No open change requests"]) {
+    await page.keyboard.press("Tab");
+    await expect(criteria.getByRole("checkbox", { name })).toBeFocused();
+    await page.keyboard.press("Space");
+  }
+  await expect(page.getByText("No criteria are selected", { exact: false })).toBeVisible();
+  await expect(readyPills).toHaveCount(0);
+  await expectNoAxeViolations(page);
+
+  await page.keyboard.press("Escape");
+  await expect(criteria).toBeHidden();
+  await expect(button).toBeFocused();
+});
