@@ -296,7 +296,8 @@ describe("PullRequestGrid", () => {
         await waitFor(() => expect(shownIds().slice(0, 3)).toEqual(["206", "208", "202"]));
         expect(screen.getByRole("radio", { name: "Needs attention (7)" })).toBeChecked();
         expect(screen.getByText("Ready to merge: 2")).toBeVisible();
-        expect(screen.getByTestId(agTestIdFor.cell("208", "flags"))).toHaveTextContent(
+        // The grid adds test ids on a timer after a row appears, so wait for the cell.
+        expect(await screen.findByTestId(agTestIdFor.cell("208", "flags"))).toHaveTextContent(
           "Ready to Merge",
         );
 
@@ -311,7 +312,7 @@ describe("PullRequestGrid", () => {
         fireEvent.click(screen.getByRole("radio", { name: "All (8)" }));
         await waitFor(() => expect(shownIds()).toHaveLength(8));
         const flagsCell = () => screen.getByTestId(agTestIdFor.cell("208", "flags"));
-        expect(flagsCell()).not.toHaveTextContent("Ready to Merge");
+        expect(await screen.findByTestId(agTestIdFor.cell("208", "flags"))).not.toHaveTextContent("Ready to Merge");
 
         fireEvent.click(approved());
 
